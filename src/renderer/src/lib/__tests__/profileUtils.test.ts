@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest"
-import { getFilteredProfileTweaks, getExcessProfileTweaks, isProfileFullyActive } from "../profileUtils"
+import {
+  getFilteredProfileTweaks,
+  getExcessProfileTweaks,
+  isProfileFullyActive,
+} from "../profileUtils"
 
 describe("getFilteredProfileTweaks", () => {
   const sampleTweaks = [
@@ -146,4 +150,3 @@ describe("getExcessProfileTweaks & isProfileFullyActive", () => {
     expect(isProfileFullyActive(lightActive, lightTweaks, allProfileTweaks)).toBe(true)
   })
 })
-

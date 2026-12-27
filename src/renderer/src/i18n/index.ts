@@ -18,21 +18,9 @@ export const availableLanguages: LanguageInfo[] = [
   { code: "en", name: "English (US)", flag: "🇺🇸" },
 ]
 
-export function getTranslation(
-  lang: LanguageCode,
-  key: string,
-  params?: Record<string, string | number>,
-): string {
+export function getTranslation(lang: LanguageCode, key: string): string {
   const currentLocale = locales[lang] || locales.pt
-  let text = currentLocale.ui[key] || locales.pt.ui[key] || locales.en.ui[key] || key
-
-  if (params) {
-    Object.entries(params).forEach(([paramKey, paramVal]) => {
-      text = text.replace(new RegExp(`\\{${paramKey}\\}`, "g"), String(paramVal))
-    })
-  }
-
-  return text
+  return currentLocale.ui[key] || locales.pt.ui[key] || locales.en.ui[key] || key
 }
 
 export function getTweakTranslation(
@@ -113,7 +101,8 @@ export function getUtilityTranslation(
   defaultBtn?: string,
 ): { name: string; description: string; buttonText?: string } {
   const currentLocale = locales[lang] || locales.pt
-  const util = currentLocale.utilities[name] || locales.pt.utilities[name] || locales.en.utilities[name]
+  const util =
+    currentLocale.utilities[name] || locales.pt.utilities[name] || locales.en.utilities[name]
 
   if (util) {
     return {

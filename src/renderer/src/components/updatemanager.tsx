@@ -1,94 +1,96 @@
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect } from "react"
 import Modal from "@/components/ui/modal"
 import Button from "@/components/ui/button"
-import { toast } from "react-toastify"
+import { invoke, listen } from "@/lib/electron"
 import useLanguageStore from "@/store/languageStore"
+import { toast } from "react-toastify"
 
-interface UpdatePayload {
-  version?: string
-  message?: string
-  percent?: number
-}
+type Status = "available" | "downloading" | "downloaded"
 
 export default function UpdateManager(): React.ReactElement {
-  const [updateOpen, setUpdateOpen] = useState(false)
-  const [updateVersion, setUpdateVersion] = useState<string | null>(null)
-  const [isDownloading, setIsDownloading] = useState(false)
-  const [downloadPercent, setDownloadPercent] = useState(0)
-  const isDownloaded = useMemo(() => downloadPercent >= 100, [downloadPercent])
+  const [open, setOpen] = useState(false)
+  const [version, setVersion] = useState("")
+  const [status, setStatus] = useState<Status>("available")
+  const [percent, setPercent] = useState(0)
   const isPt = useLanguageStore((state) => state.language === "pt")
 
   useEffect(() => {
-    const onAvailable = (_e: any, payload: UpdatePayload) => {
-      setUpdateVersion(payload?.version ?? null)
-      setUpdateOpen(true)
-      setIsDownloading(false)
-      setDownloadPercent(0)
-    }
-    const onNotAvailable = () => {
-      toast.success(isPt ? "Você já possui a versão mais recente." : "You're up to date")
-    }
-    const onError = (_e: any, payload: UpdatePayload) => {
-      toast.error(payload?.message ?? (isPt ? "Erro na atualização" : "Update error"))
-      setIsDownloading(false)
-    }
-    const onProgress = (_e: any, payload: UpdatePayload) => {
-      setIsDownloading(true)
-      setDownloadPercent(Math.max(0, Math.min(100, payload.percent || 0)))
-    }
-    const onDownloaded = () => {
-      setIsDownloading(false)
-      setDownloadPercent(100)
-    }
+    const stops = [
+      listen("updater:available", (payload) => {
+        setVersion(payload?.version ?? "")
+        // Checking again must not discard a download that is running or finished.
+        setStatus((current) => (current === "available" ? "available" : current))
+        setOpen(true)
+      }),
+      listen("updater:download-progress", (payload) =>
+        setPercent(Math.max(0, Math.min(100, payload?.percent || 0))),
+      ),
+      listen("updater:downloaded", () => {
+        setStatus("downloaded")
+        setOpen(true)
+      }),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }, [])
 
-    window.electron.ipcRenderer.on("updater:available", onAvailable)
-    window.electron.ipcRenderer.on("updater:not-available", onNotAvailable)
-    window.electron.ipcRenderer.on("updater:error", onError)
-    window.electron.ipcRenderer.on("updater:download-progress", onProgress)
-    window.electron.ipcRenderer.on("updater:downloaded", onDownloaded)
-
-    return () => {
-      window.electron.ipcRenderer.removeListener("updater:available", onAvailable)
-      window.electron.ipcRenderer.removeListener("updater:not-available", onNotAvailable)
-      window.electron.ipcRenderer.removeListener("updater:error", onError)
-      window.electron.ipcRenderer.removeListener("updater:download-progress", onProgress)
-      window.electron.ipcRenderer.removeListener("updater:downloaded", onDownloaded)
-    }
-  }, [isPt])
-
-  const handleUpdateNow = async () => {
-    if (isDownloaded) {
-      await window.electron.ipcRenderer.invoke("updater:install")
-      return
-    }
-    setIsDownloading(true)
-    setDownloadPercent(0)
-    await window.electron.ipcRenderer.invoke("updater:download")
+  const showError = (error?: string): void => {
+    toast.error(`${isPt ? "Erro na atualização" : "Update error"}: ${error ?? ""}`)
   }
 
+  const handleUpdate = async (): Promise<void> => {
+    if (status === "downloaded") {
+      const result = await invoke({ channel: "updater:install" })
+      if (!result.ok) showError(result.error)
+      return
+    }
+    setPercent(0)
+    setStatus("downloading")
+    const result = await invoke({ channel: "updater:download" })
+    if (result.ok) return
+    setStatus("available")
+    showError(result.error)
+  }
+
+  const progress = Math.floor(percent)
+  const text = {
+    available: isPt
+      ? "Uma nova versão do AGB está disponível no GitHub."
+      : "A new AGB version is available on GitHub.",
+    downloading: isPt ? `Baixando atualização… ${progress}%` : `Downloading update… ${progress}%`,
+    downloaded: isPt
+      ? "A atualização foi baixada. Reinicie o AGB para instalar."
+      : "The update has been downloaded. Restart AGB to install it.",
+  }[status]
+  const action = {
+    available: isPt ? "Atualizar agora" : "Update now",
+    downloading: isPt ? "Baixando…" : "Downloading…",
+    downloaded: isPt ? "Reiniciar e instalar" : "Restart and install",
+  }[status]
+
   return (
-    <Modal open={updateOpen} onClose={() => setUpdateOpen(false)}>
-      <div className="bg-agb-card border border-agb-border rounded-2xl p-5 shadow-xl max-w-lg w-full mx-4">
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      label={isPt ? "Atualização disponível" : "Update available"}
+    >
+      <div className="bg-agb-card border border-agb-border rounded-2xl p-5 shadow-xl max-w-lg w-full">
         <h2 className="text-xl font-semibold mb-2 text-agb-primary">
-          {isPt ? "Atualização disponível" : "Update available"}{updateVersion ? ` (${updateVersion})` : ""}
+          {isPt ? "Atualização disponível" : "Update available"}
+          {version ? ` (${version})` : ""}
         </h2>
-        <p className="mb-6 text-agb-text">
-          {isDownloaded
-            ? isPt ? "A atualização foi baixada. Reinicie para instalar agora." : "The update has been downloaded. Restart to install now."
-            : isDownloading
-              ? isPt ? `Baixando atualização… ${Math.floor(downloadPercent)}%` : `Downloading update… ${Math.floor(downloadPercent)}%`
-              : isPt ? "Uma nova versão do AGB está disponível no GitHub." : "A new AGB version is available on GitHub."}
-        </p>
+        <p className="mb-6 text-agb-text">{text}</p>
         <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={() => setUpdateOpen(false)} disabled={isDownloading}>
-            {isPt ? "Mais tarde" : "Later"}
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            {status === "downloading"
+              ? isPt
+                ? "Continuar em segundo plano"
+                : "Continue in background"
+              : isPt
+                ? "Mais tarde"
+                : "Later"}
           </Button>
-          <Button onClick={handleUpdateNow} disabled={isDownloading}>
-            {isDownloaded
-              ? isPt ? "Reiniciar e instalar" : "Restart and install"
-              : isDownloading
-                ? isPt ? "Baixando…" : "Downloading…"
-                : isPt ? "Atualizar agora" : "Update now"}
+          <Button onClick={handleUpdate} disabled={status === "downloading"}>
+            {action}
           </Button>
         </div>
       </div>

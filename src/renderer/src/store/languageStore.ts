@@ -18,11 +18,28 @@ export type { LanguageInfo }
 interface LanguageState {
   language: Language
   setLanguage: (lang: Language) => void
-  t: (key: string, params?: Record<string, string | number>) => string
-  tTweak: (name: string, defaultTitle: string, defaultDesc: string) => { title: string; description: string }
-  tUtility: (name: string, defaultName: string, defaultDesc: string, defaultBtn?: string) => { name: string; description: string; buttonText?: string }
-  tCleanup: (id: string, defaultLabel: string, defaultDesc: string) => { label: string; description: string }
-  tDns: (id: string, defaultDesc: string, defaultFeatures?: string[]) => { description: string; features?: string[] }
+  t: (key: string) => string
+  tTweak: (
+    name: string,
+    defaultTitle: string,
+    defaultDesc: string,
+  ) => { title: string; description: string }
+  tUtility: (
+    name: string,
+    defaultName: string,
+    defaultDesc: string,
+    defaultBtn?: string,
+  ) => { name: string; description: string; buttonText?: string }
+  tCleanup: (
+    id: string,
+    defaultLabel: string,
+    defaultDesc: string,
+  ) => { label: string; description: string }
+  tDns: (
+    id: string,
+    defaultDesc: string,
+    defaultFeatures?: string[],
+  ) => { description: string; features?: string[] }
 }
 
 export { availableLanguages, translateTweakModal, translateTweakWarning }
@@ -37,8 +54,7 @@ export function translateTweakDesc(name: string, defaultDesc: string, lang: Lang
 
 const useLanguageStore = create<LanguageState>((set, get) => ({
   language:
-    (typeof localStorage !== "undefined" &&
-      (localStorage.getItem("agb:language") as Language)) ||
+    (typeof localStorage !== "undefined" && (localStorage.getItem("agb:language") as Language)) ||
     "pt",
 
   setLanguage: (lang: Language) => {
@@ -48,9 +64,9 @@ const useLanguageStore = create<LanguageState>((set, get) => ({
     set({ language: lang })
   },
 
-  t: (key: string, params?: Record<string, string | number>) => {
+  t: (key: string) => {
     const lang = get().language || "pt"
-    return getTranslation(lang, key, params)
+    return getTranslation(lang, key)
   },
 
   tTweak: (name: string, defaultTitle: string, defaultDesc: string) => {

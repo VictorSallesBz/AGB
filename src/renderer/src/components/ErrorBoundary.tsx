@@ -49,7 +49,9 @@ class ErrorBoundary extends Component<Props, State> {
           <TitleBar />
           <div className="max-w-xl w-full rounded-2xl border border-agb-border bg-agb-card p-8">
             <h1 className="text-2xl font-semibold text-red-500 mb-2">
-              {useLanguageStore.getState().language === "pt" ? "Algo deu errado" : "Something went wrong"}
+              {useLanguageStore.getState().language === "pt"
+                ? "Algo deu errado"
+                : "Something went wrong"}
             </h1>
             <p className="text-agb-text-secondary mb-4">
               {useLanguageStore.getState().language === "pt"
@@ -62,7 +64,9 @@ class ErrorBoundary extends Component<Props, State> {
             </pre>
             <div className="flex flex-wrap gap-3 mb-6">
               <Button variant="primary" onClick={this.handleOpenLogFolder} size="md">
-                {useLanguageStore.getState().language === "pt" ? "Abrir Pasta de Logs" : "Open Log Folder"}
+                {useLanguageStore.getState().language === "pt"
+                  ? "Abrir Pasta de Logs"
+                  : "Open Log Folder"}
               </Button>
               <Button variant="secondary" onClick={this.handleRetry} size="md">
                 {useLanguageStore.getState().language === "pt" ? "Tentar Novamente" : "Try Again"}

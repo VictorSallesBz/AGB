@@ -1,5 +1,3 @@
-import React from "react"
-
 export interface SystemInfo {
   platform?: string
   arch?: string
@@ -22,7 +20,6 @@ export interface SystemInfo {
   memory_total?: number
   memory_type?: string
   memory_clock?: number
-  memory_channels?: string
   memory_slots_used?: number
   memory_sticks_detail?: string
   os?: string
@@ -37,6 +34,7 @@ export interface DiskInfo {
   name?: string
   size_gb: number
   used_gb: number
+  free_gb?: number
   use_percent: number
 }
 
@@ -88,53 +86,4 @@ export interface TweakMeta {
   version?: string
   recommended?: boolean
   warning?: string
-}
-
-export interface AppInfo {
-  id: string
-  name: string
-  version: string
-  description?: string
-  icon?: string
-  installed: boolean
-}
-
-export interface BackupItem {
-  id: string
-  name: string
-  path: string
-  size: number
-  createdAt: Date
-}
-
-export interface DNSConfig {
-  primary: string
-  secondary: string
-  name: string
-}
-
-export interface ElectronAPI {
-  minimizeWindow: () => void
-  maximizeWindow: () => void
-  closeWindow: () => void
-  getSystemInfo: () => Promise<SystemInfo>
-  applyTweak: (tweakId: string) => Promise<boolean>
-  unapplyTweak: (tweakId: string) => Promise<boolean>
-  getTweaks: () => Promise<Tweak[]>
-  backupSystem: () => Promise<boolean>
-  restoreBackup: (backupId: string) => Promise<boolean>
-  setDNS: (config: DNSConfig) => Promise<boolean>
-  getApps: () => Promise<AppInfo[]>
-}
-
-export interface BaseComponentProps {
-  className?: string
-  children?: React.ReactNode
-}
-
-export interface NavItem {
-  id: string
-  label: string
-  icon: React.ComponentType
-  path: string
 }

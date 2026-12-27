@@ -1,21 +1,19 @@
-export function minimize() {
-  window.electron.ipcRenderer.send("window-minimize")
-}
+import type { EventChannel, InvokeChannel } from "@shared/channels"
 
-export function toggleMaximize() {
-  window.electron.ipcRenderer.send("window-toggle-maximize")
-}
+export const minimize = (): void => window.electron.send("window-minimize")
+export const toggleMaximize = (): void => window.electron.send("window-toggle-maximize")
+export const close = (): void => window.electron.send("window-close")
 
-export function close() {
-  window.electron.ipcRenderer.send("window-close")
-}
-
-export async function invoke({
+export function invoke({
   channel,
   payload,
 }: {
-  channel: string
-  payload?: any
+  channel: InvokeChannel
+  payload?: unknown
 }): Promise<any> {
-  return window.electron.ipcRenderer.invoke(channel, payload)
+  return window.electron.invoke(channel, payload)
 }
+
+/** Listens to an event of the main process. Returns the function that stops listening. */
+export const listen = (channel: EventChannel, listener: (payload: any) => void): (() => void) =>
+  window.electron.on(channel, listener)

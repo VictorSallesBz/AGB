@@ -301,8 +301,8 @@ function Debloat() {
     if (appItem.protectedReason) {
       toast.info(
         language === "pt"
-          ? `${appItem.name} é protegido (${appItem.protectedReason}) para evitar falhas em jogos.`
-          : `${appItem.name} is protected (${appItem.protectedReason}) to prevent game issues.`,
+          ? `${appItem.name} é protegido (${appItem.protectedReason}) e não pode ser alterado por aqui.`
+          : `${appItem.name} is protected (${appItem.protectedReason}) and cannot be changed here.`,
       )
       return
     }

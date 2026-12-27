@@ -64,6 +64,7 @@ describe("summarize", () => {
     expect(result).toEqual({
       applied: ["a"],
       reverted: ["c"],
+      warnings: [],
       failed: [
         { name: "e", error: "" },
         { name: "b", error: "denied" },

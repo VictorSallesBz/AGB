@@ -102,4 +102,21 @@ describe.runIf(process.platform === "win32")("runner in Windows PowerShell", () 
     expect(runs.native.errors).toEqual([])
     expect(runs.ok.errors).toEqual([])
   }, 60_000)
+
+  it("reports warnings apart from errors, only for the tweak that gave them", () => {
+    const runs = run([
+      { name: "warns", script: "Write-AgbWarning 'optional step'" },
+      { name: "ok", script: "Write-Output 'fine'" },
+    ])
+    expect(runs.warns).toMatchObject({ errors: [], warnings: ["optional step"] })
+    expect(runs.ok.warnings).toEqual([])
+  }, 60_000)
+
+  it("does not install an app that AGB did not remove", () => {
+    const value = { exists: true, kind: "DWord", data: "5" }
+    const restore = [{ path: key.replace("HKCU:", "HKEY_CURRENT_USER"), name: "Mine", value }]
+    const script = "Restore-AgbApp -Name 'AGB.DoesNotExist' -StoreId 'none'"
+    const runs = run([{ name: "t", script, restore }])
+    expect(runs.t).toMatchObject({ errors: [], warnings: [] })
+  }, 60_000)
 })

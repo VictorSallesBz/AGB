@@ -8,6 +8,18 @@ param(
 
 $version = "2.0.0"
 
+# Started by another program, the window would open behind it; and it has to fit small screens.
+function Show-InFront($Window) {
+    $Window.Height = [Math]::Min($Window.Height, [System.Windows.SystemParameters]::WorkArea.Height - 16)
+    $Window.Add_ContentRendered({
+        param($sender)
+        $sender.Topmost = $true
+        [void]$sender.Activate()
+        $sender.Topmost = $false
+    })
+    return $Window.ShowDialog()
+}
+
 function Test-IsAdmin {
     $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($currentUser)
@@ -245,7 +257,7 @@ function Show-AppSelectionDialog {
         $emptyReader = New-Object System.Xml.XmlNodeReader $emptyXaml
         $emptyWin = [Windows.Markup.XamlReader]::Load($emptyReader)
         $emptyWin.FindName("BtnEmptyClose").Add_Click({ $emptyWin.Close() })
-        $emptyWin.ShowDialog() | Out-Null
+        Show-InFront $emptyWin | Out-Null
         return $null
     }
 
@@ -544,7 +556,7 @@ function Show-AppSelectionDialog {
     $appsList.ItemsSource = $observableApps
 
     function Update-SelectedCount {
-        $count = ($allApps | Where-Object { $_.IsChecked }).Count
+        $count = @($allApps | Where-Object { $_.IsChecked }).Count
         $selectedCountText.Text = "$count selecionado(s)"
     }
 
@@ -621,7 +633,7 @@ function Show-AppSelectionDialog {
         }
     })
     
-    $result = $window.ShowDialog()
+    $result = Show-InFront $window
     if ($result -eq $false) {
         return $null
     }
@@ -785,7 +797,7 @@ try {
         $window = [Windows.Markup.XamlReader]::Load($reader)
         $btnOK = $window.FindName("BtnOK")
         $btnOK.Add_Click({ $window.Close() })
-        $window.ShowDialog() | Out-Null
+        Show-InFront $window | Out-Null
     }
 }
 catch {

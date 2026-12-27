@@ -1,18 +1,4 @@
-Write-Host "Re-enabling Microsoft Copilot..." -ForegroundColor Cyan
-
-$paths = @(
-    "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot",
-    "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot"
-)
-
-foreach ($path in $paths) {
-    if (Test-Path $path) {
-        Remove-ItemProperty -Path $path -Name "TurnOffWindowsCopilot" -ErrorAction SilentlyContinue
-    }
+foreach ($path in "HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot", "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot") {
+    Remove-ItemProperty -Path $path -Name "TurnOffWindowsCopilot" -ErrorAction SilentlyContinue
 }
-
-try {
-    winget install 9NHT9RB2F4HD --source msstore --accept-source-agreements --accept-package-agreements --silent
-} catch {}
-
-Write-Host "Microsoft Copilot re-enabled." -ForegroundColor Green
+Restore-AgbApp -Name "Microsoft.Copilot" -StoreId "9NHT9RB2F4HD"

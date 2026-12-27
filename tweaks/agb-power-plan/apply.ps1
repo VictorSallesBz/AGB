@@ -18,6 +18,9 @@ if (-not $plan -or -not (powercfg /list | Select-String -SimpleMatch $plan)) {
     powercfg /changename $plan "AGB Gaming" "Created by AGB" | Out-Null
 }
 Set-ItemProperty -Path $agbKey -Name "GamingPowerPlan" -Value $plan -Type String
+# Coming from AGB's other plan, the one to go back to is still the user's own
+$other = Get-ItemProperty -Path $agbKey -ErrorAction SilentlyContinue
+if ($current -and $current -eq $other.UltimatePowerPlan) { $current = $other.UltimatePowerPlanPrevious }
 if ($current -and $current -ne $plan) {
     Set-ItemProperty -Path $agbKey -Name "GamingPowerPlanPrevious" -Value $current -Type String
 }

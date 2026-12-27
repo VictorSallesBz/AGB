@@ -1,4 +1,4 @@
-Get-AppxPackage Microsoft.XboxGamingOverlay | Remove-AppxPackage
+Remove-AgbApp "Microsoft.XboxGamingOverlay"
 
 # Turn off GameDVR and background recording
 $settings = @(

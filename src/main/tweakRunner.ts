@@ -11,6 +11,8 @@ export interface TweakScript {
 
 export interface TweakRun {
   errors: string[]
+  /** Optional steps that did not work although the tweak itself did. */
+  warnings: string[]
   captured: CapturedValue[]
 }
 
@@ -28,9 +30,50 @@ $global:AGBCaptured = @{}
 $global:AGBRestore = @{}
 $global:AGBRestored = @{}
 $global:AGBRestartExplorer = $false
+$global:AGBWarnings = New-Object System.Collections.ArrayList
 
 # Restarting the shell once at the end is enough, however many tweaks ask for it.
 function global:Restart-Explorer { $global:AGBRestartExplorer = $true }
+
+# For an optional step that did not work: the tweak counts as done, and the user is told.
+function global:Write-AgbWarning([string]$Message) { [void]$global:AGBWarnings.Add($Message) }
+
+# Removes Store apps for this user and remembers which ones were really there.
+function global:Remove-AgbApp([string[]]$Name) {
+    $record = "HKLM:\\SOFTWARE\\AGB\\RemovedApps"
+    foreach ($app in $Name) {
+        foreach ($package in @(Get-AppxPackage -Name $app -ErrorAction SilentlyContinue)) {
+            try {
+                Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop
+                if (-not (Test-Path $record)) { Microsoft.PowerShell.Management\\New-Item -Path $record -Force | Out-Null }
+                Microsoft.PowerShell.Management\\New-ItemProperty -Path $record -Name $app -Value 1 -PropertyType DWord -Force | Out-Null
+            } catch { Write-AgbWarning "$app could not be removed: $($_.Exception.Message)" }
+        }
+    }
+}
+
+# Windows keeps the files of the apps it came with, so most return without a download.
+function global:Restore-AgbApp([string]$Name, [string]$StoreId) {
+    $record = "HKLM:\\SOFTWARE\\AGB\\RemovedApps"
+    $removedByAgb = (Get-ItemProperty -Path $record -Name $Name -ErrorAction SilentlyContinue).$Name -eq 1
+    if (-not (Get-AppxPackage -Name $Name)) {
+        # AGB 1.0.0 kept no record (nor values to restore): there the app is assumed to be its removal.
+        if (-not $removedByAgb -and $global:AGBRestore.Count -gt 0) { return }
+        foreach ($package in @(Get-AppxPackage -AllUsers -Name $Name -ErrorAction SilentlyContinue | Sort-Object { [version]$_.Version } -Descending)) {
+            $manifest = Join-Path $package.InstallLocation "AppxManifest.xml"
+            if (-not (Test-Path -LiteralPath $manifest)) { continue }
+            try { Add-AppxPackage -Register $manifest -DisableDevelopmentMode -ErrorAction Stop; break } catch {}
+        }
+        if (-not (Get-AppxPackage -Name $Name) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+            winget install $StoreId --source msstore --accept-source-agreements --accept-package-agreements --silent | Out-Null
+        }
+        if (-not (Get-AppxPackage -Name $Name)) {
+            Write-AgbWarning "The app $Name could not be reinstalled. You can get it from the Microsoft Store."
+            return
+        }
+    }
+    if ($removedByAgb) { Microsoft.PowerShell.Management\\Remove-ItemProperty -Path $record -Name $Name -ErrorAction SilentlyContinue }
+}
 
 function global:Resolve-AgbKey([string]$Path) {
     if (-not $Path) { return $null }
@@ -176,6 +219,7 @@ foreach ($agbItem in $agbItems) {
     $global:AGBCaptured = @{}
     $global:AGBRestore = @{}
     $global:AGBRestored = @{}
+    $global:AGBWarnings.Clear()
     foreach ($op in @($agbItem.restore)) { if ($op) { $global:AGBRestore["$($op.path)|$($op.name)".ToLowerInvariant()] = $op } }
 
     $agbErrors = New-Object System.Collections.ArrayList
@@ -194,7 +238,7 @@ foreach ($agbItem in $agbItems) {
         $entry.after = Read-AgbValue $entry.path $entry.name
         $entry
     })
-    $agbRuns[$agbItem.name] = @{ errors = @($agbErrors); captured = $agbCaptured }
+    $agbRuns[$agbItem.name] = @{ errors = @($agbErrors); warnings = @($global:AGBWarnings); captured = $agbCaptured }
 }
 if ($global:AGBRestartExplorer) {
     Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
@@ -214,7 +258,11 @@ export function parseRunnerOutput(output: string | undefined): Record<string, Tw
     const parsed = JSON.parse(output.slice(start + START.length, end))
     const runs: Record<string, TweakRun> = {}
     for (const [name, run] of Object.entries<any>(parsed)) {
-      runs[name] = { errors: [run.errors ?? []].flat(), captured: [run.captured ?? []].flat() }
+      runs[name] = {
+        errors: [run.errors ?? []].flat(),
+        warnings: [run.warnings ?? []].flat(),
+        captured: [run.captured ?? []].flat(),
+      }
     }
     return runs
   } catch {
@@ -234,7 +282,11 @@ export async function runTweakScripts(
   })
   const runs = parseRunnerOutput(result.output) ?? {}
   for (const { name } of scripts) {
-    runs[name] ??= { errors: [result.error || "PowerShell did not report a result"], captured: [] }
+    runs[name] ??= {
+      errors: [result.error || "PowerShell did not report a result"],
+      warnings: [],
+      captured: [],
+    }
   }
   return runs
 }

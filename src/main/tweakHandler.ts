@@ -5,7 +5,7 @@ import { detectGPU } from "@main/gpu"
 import { detectSystemTweaks } from "@main/detectTweaks"
 import { applyNvidiaProfile, restoreNvidiaProfile } from "@main/nvidia"
 import { readRecords, readStates, updateRecords, updateStates } from "@main/tweakRecords"
-import { planRestore, recordApply, recordUnapply } from "@main/tweakSnapshots"
+import { planBatchRestore, recordApply, recordUnapply } from "@main/tweakSnapshots"
 import { runTweakScripts, type TweakMode, type TweakScript } from "@main/tweakRunner"
 import {
   CANCELLED_MARKER,
@@ -137,11 +137,14 @@ async function changeTweaks(
       outcomes[name] = { success: false, error: `No ${mode} script for ${name}` }
       continue
     }
-    scripts.push({
-      name,
-      script,
-      restore: mode === "unapply" ? planRestore(snapshots, name) : undefined,
-    })
+    scripts.push({ name, script })
+  }
+  if (mode === "unapply") {
+    const plans = planBatchRestore(
+      snapshots,
+      scripts.map(({ name }) => name),
+    )
+    for (const item of scripts) item.restore = plans[item.name]
   }
 
   if (scripts.length > 0) {
@@ -155,6 +158,10 @@ async function changeTweaks(
         detected,
         !!restore && restore.length > 0,
       )
+      if (outcomes[name].success && runs[name].warnings.length > 0) {
+        outcomes[name].warning = runs[name].warnings.join(" ")
+        console.warn(`[tweak ${mode}] ${name}:`, outcomes[name].warning)
+      }
       if (runs[name].errors.length > 0) {
         console.warn(`[tweak ${mode}] ${name}:`, outcomes[name], runs[name].errors)
       }

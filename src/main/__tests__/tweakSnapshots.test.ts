@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  planBatchRestore,
   planRestore,
   recordApply,
   recordUnapply,
@@ -44,6 +45,19 @@ describe("tweak snapshots", () => {
     expect(planRestore(store, "a")[0].value).toEqual(dword("1"))
     store = recordUnapply(store, "a")
     expect(planRestore(store, "b")[0].value).toEqual(dword("7"))
+  })
+
+  it("gives a shared value back when all tweaks using it are undone together", () => {
+    let store = recordApply({}, "a", [captured("V", missing, dword("1"))])
+    store = recordApply(store, "b", [captured("V", dword("1"), dword("1"))])
+    for (const order of [
+      ["a", "b"],
+      ["b", "a"],
+    ]) {
+      const plans = planBatchRestore(store, order)
+      expect(plans[order[0]][0].value).toEqual(dword("1"))
+      expect(plans[order[1]][0].value).toEqual(missing)
+    }
   })
 
   it("matches registry names without case", () => {

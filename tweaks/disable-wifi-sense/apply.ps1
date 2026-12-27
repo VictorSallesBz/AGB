@@ -1,2 +1,6 @@
-  Set-ItemProperty -Path "HKLM:\Software\Microsoft\PolicyManager\default\WiFi\AllowWiFiHotSpotReporting" -Name "Value" -Type DWord -Value 0
-  Set-ItemProperty -Path "HKLM:\Software\Microsoft\PolicyManager\default\WiFi\AllowAutoConnectToWiFiSenseHotspots" -Name "Value" -Type DWord -Value 0
+# Recent Windows installations do not have these keys
+$wifi = "HKLM:\SOFTWARE\Microsoft\PolicyManager\default\WiFi"
+foreach ($policy in "AllowWiFiHotSpotReporting", "AllowAutoConnectToWiFiSenseHotspots") {
+    if (-not (Test-Path "$wifi\$policy")) { New-Item -Path "$wifi\$policy" -Force | Out-Null }
+    Set-ItemProperty -Path "$wifi\$policy" -Name "Value" -Type DWord -Value 0
+}

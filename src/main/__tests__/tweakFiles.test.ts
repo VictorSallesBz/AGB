@@ -36,6 +36,11 @@ describe.each(tweaks)("tweak $dir", ({ dir, meta, apply, unapply }) => {
     expect(code).not.toMatch(/(^|[\s{;])exit(\s|;|$)/m)
   })
 
+  it("removes and restores Store apps through the runner, which reports failures", () => {
+    if (meta.reversible === false) return
+    expect(`${apply}\n${unapply ?? ""}`).not.toMatch(/Remove-AppxPackage|--source msstore/)
+  })
+
   it("does not restart the shell by itself", () => {
     expect(`${apply}\n${unapply ?? ""}`).not.toMatch(
       /Stop-Process[^\n]*explorer|taskkill[^\n]*explorer/i,

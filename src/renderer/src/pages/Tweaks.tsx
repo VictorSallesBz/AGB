@@ -41,6 +41,7 @@ import { Star } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Tweak } from "@/types/index"
+import { translateTweakMessage } from "@/lib/tweakMessages"
 import { planFor, type TweakPlan } from "@/lib/tweakPlan"
 import PlanModal from "@/components/PlanModal"
 
@@ -275,10 +276,11 @@ function Tweaks() {
             : language === "pt"
               ? "desativado"
               : "unapplied"
-        }`,
-        type: targetState ? "success" : "info",
+        }${result.warning ? `. ${translateTweakMessage(result.warning, language)}` : ""}`,
+        type: result.warning ? "warning" : targetState ? "success" : "info",
         isLoading: false,
-        autoClose: 3000,
+        closeButton: true,
+        autoClose: result.warning ? false : 3000,
       })
     } catch (error: any) {
       console.error(`Error ${targetState ? "applying" : "unapplying"} tweak ${tweakTitle}:`, error)
@@ -294,7 +296,7 @@ function Tweaks() {
             : language === "pt"
               ? "Falha ao aplicar ajuste"
               : "Failed to apply tweak"
-        }: ${tweakTitle}. ${error?.message ?? ""}`,
+        }: ${tweakTitle}. ${translateTweakMessage(error?.message, language)}`,
         type: "error",
         isLoading: false,
         closeButton: true,
@@ -350,7 +352,7 @@ function Tweaks() {
       console.error(`Error reapplying tweak ${tweakTitle}:`, error)
       log.error(`Error reapplying tweak ${tweakTitle}:`, error)
       toast.update(loadingToastId, {
-        render: `${language === "pt" ? "Falha ao reaplicar ajuste" : "Failed to reapply tweak"}: ${tweakTitle}. ${error?.message ?? ""}`,
+        render: `${language === "pt" ? "Falha ao reaplicar ajuste" : "Failed to reapply tweak"}: ${tweakTitle}. ${translateTweakMessage(error?.message, language)}`,
         type: "error",
         isLoading: false,
         closeButton: true,

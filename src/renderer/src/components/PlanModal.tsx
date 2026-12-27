@@ -4,6 +4,7 @@ import { toast } from "react-toastify"
 import ConfirmModal from "@/components/ConfirmModal"
 import Checkbox from "@/components/ui/Checkbox"
 import { invoke } from "@/lib/electron"
+import { translateTweakMessage } from "@/lib/tweakMessages"
 import { needsRestart, summarize, type PlanResult, type TweakPlan } from "@/lib/tweakPlan"
 import useRestartStore from "@/store/restartState"
 import useLanguageStore, { translateTweakTitle, translateTweakWarning } from "@/store/languageStore"
@@ -33,7 +34,7 @@ export default function PlanModal({
   const titleOf = (name: string): string =>
     translateTweakTitle(name, tweaks.find((tweak) => tweak.name === name)?.title ?? name, language)
 
-  const describe = (title: string, { applied, reverted, failed }: PlanResult): string => {
+  const describe = (title: string, { applied, reverted, failed, warnings }: PlanResult): string => {
     const parts = [
       isPt
         ? `${title}: ${applied.length} aplicado(s), ${reverted.length} desfeito(s).`
@@ -41,10 +42,13 @@ export default function PlanModal({
     ]
     if (failed.length > 0) {
       const list = failed.map((f) =>
-        f.error ? `${titleOf(f.name)} (${f.error})` : titleOf(f.name),
+        f.error
+          ? `${titleOf(f.name)} (${translateTweakMessage(f.error, language)})`
+          : titleOf(f.name),
       )
       parts.push(`${isPt ? "Falharam" : "Failed"} ${failed.length}: ${list.join("; ")}`)
     }
+    parts.push(...warnings.map((warning) => translateTweakMessage(warning, language)))
     return parts.join(" ")
   }
 
@@ -90,7 +94,8 @@ export default function PlanModal({
           : {}
       const result = summarize(applied, reverted)
       if (needsRestart([...result.applied, ...result.reverted], tweaks)) setNeedsRestart(true)
-      finish(describe(plan.title, result), result.failed.length > 0 ? "warning" : "success")
+      const attention = result.failed.length > 0 || result.warnings.length > 0
+      finish(describe(plan.title, result), attention ? "warning" : "success")
       onClose()
     } catch (error: any) {
       finish(`${isPt ? "Falha" : "Failed"}: ${error?.message ?? error}`, "error")

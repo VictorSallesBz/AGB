@@ -83,6 +83,20 @@ export function planRestore(store: SnapshotStore, tweak: string): RestoreOperati
   return operations
 }
 
+/** Tweaks undone together: each one has to see the values as the ones before it leave them. */
+export function planBatchRestore(
+  store: SnapshotStore,
+  tweaks: string[],
+): Record<string, RestoreOperation[]> {
+  const plans: Record<string, RestoreOperation[]> = {}
+  let current = store
+  for (const tweak of tweaks) {
+    plans[tweak] = planRestore(current, tweak)
+    current = recordUnapply(current, tweak)
+  }
+  return plans
+}
+
 export function recordUnapply(store: SnapshotStore, tweak: string): SnapshotStore {
   const next: SnapshotStore = {}
   for (const [key, entry] of Object.entries(store)) {

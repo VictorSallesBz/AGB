@@ -3,6 +3,8 @@ import type { TweakMode } from "@main/tweakRunner"
 export interface TweakOutcome {
   success: boolean
   error?: string
+  /** The tweak worked, but an optional step (such as reinstalling an app) did not. */
+  warning?: string
   /** The user closed the tweak's own dialog: nothing changed and nothing went wrong. */
   cancelled?: boolean
 }

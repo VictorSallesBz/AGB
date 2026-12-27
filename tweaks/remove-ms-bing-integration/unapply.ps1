@@ -9,8 +9,6 @@ if (Test-Path $explorerPath) {
     Remove-ItemProperty -Path $explorerPath -Name "DisableSearchBoxSuggestions" -ErrorAction SilentlyContinue
 }
 
-Write-Host "Reinstalling Bing apps..."
-winget install 9WZDNCRFHVFW --accept-source-agreements --accept-package-agreements --silent  # Bing News
-winget install 9WZDNCRFJ3Q2 --accept-source-agreements --accept-package-agreements --silent  # Bing Weather
-
-Write-Host "Bing search re-enabled. Some apps may need to be reinstalled from Microsoft Store."
+# The other Bing apps no longer exist in the Microsoft Store
+Restore-AgbApp -Name "Microsoft.BingNews" -StoreId "9WZDNCRFHVFW"
+Restore-AgbApp -Name "Microsoft.BingWeather" -StoreId "9WZDNCRFJ3Q2"

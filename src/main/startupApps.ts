@@ -140,6 +140,9 @@ Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object {
         $isProtected = $null
         if ($svcName -match '^(vgc|vgk|BEService|EasyAntiCheat|EasyAntiCheat_EOS|FACEITService)$' -or $rawPath -match 'Riot Vanguard|EasyAntiCheat|BattlEye|FACEIT') {
             $isProtected = "Anti-Cheat"
+        } elseif ((Get-Item -LiteralPath "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\$svcName" -ErrorAction SilentlyContinue).GetValue("LaunchProtected")) {
+            # Antivirus services: Windows may accept one change and then refuse to take it back.
+            $isProtected = "Antivirus"
         }
         $results += [PSCustomObject]@{
             id = "svc_$svcName"

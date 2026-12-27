@@ -327,7 +327,7 @@ $results['remove-explorer-home-and-gallery'] = ($lt -eq 1)
 
 # enable-numlock-on-startup
 $nl = Get-RegVal 'HKCU:\\Control Panel\\Keyboard' 'InitialKeyboardIndicators'
-$results['enable-numlock-on-startup'] = ($nl -eq '2')
+$results['enable-numlock-on-startup'] = ($nl -in '2', '2147483650')
 
 # disable-lockscreen
 $nls = Get-RegVal 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization' 'NoLockScreen'

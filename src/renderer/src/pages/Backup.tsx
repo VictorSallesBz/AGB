@@ -29,7 +29,8 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import type { Tweak } from "@/types/index"
-import { needsRestart } from "@/lib/tweakPlan"
+import { translateTweakMessage } from "@/lib/tweakMessages"
+import { needsRestart, type TweakOutcome } from "@/lib/tweakPlan"
 import useRestartStore from "@/store/restartState"
 
 type RestorePoint = {
@@ -494,16 +495,17 @@ function AppliedTweaksTab() {
       if (!result.success) throw new Error(result.error)
       if (tweak.restart) setNeedsRestart(true)
       toast.update(loadingToastId, {
-        render: `${language === "pt" ? "Ajuste desfeito" : "Undid tweak"}: ${tweakTitle}`,
-        type: "success",
+        render: `${language === "pt" ? "Ajuste desfeito" : "Undid tweak"}: ${tweakTitle}${result.warning ? `. ${translateTweakMessage(result.warning, language)}` : ""}`,
+        type: result.warning ? "warning" : "success",
         isLoading: false,
-        autoClose: 3000,
+        closeButton: true,
+        autoClose: result.warning ? false : 3000,
       })
       await loadData()
     } catch (error: any) {
       log.error(`Error undoing tweak ${tweak.name}:`, error)
       toast.update(loadingToastId, {
-        render: `${language === "pt" ? "Falha ao desfazer ajuste" : "Failed to undo tweak"}: ${tweakTitle}. ${error.message}`,
+        render: `${language === "pt" ? "Falha ao desfazer ajuste" : "Failed to undo tweak"}: ${tweakTitle}. ${translateTweakMessage(error.message, language)}`,
         type: "error",
         isLoading: false,
         closeButton: true,
@@ -527,7 +529,7 @@ function AppliedTweaksTab() {
         : `Undoing ${reversibleNames.length} tweak(s)...`,
     )
     try {
-      const outcomes: Record<string, { success: boolean; error?: string }> =
+      const outcomes: Record<string, TweakOutcome> =
         (await invoke({ channel: "tweak:unapply-batch", payload: reversibleNames })) || {}
       const undone = reversibleNames.filter((name) => outcomes[name]?.success)
       const failures = reversibleNames
@@ -538,8 +540,13 @@ function AppliedTweaksTab() {
             tweaks.find((tweak) => tweak.name === name)?.title || name,
             language,
           )
-          return outcomes[name]?.error ? `${title} (${outcomes[name].error})` : title
+          return outcomes[name]?.error
+            ? `${title} (${translateTweakMessage(outcomes[name].error, language)})`
+            : title
         })
+      const warnings = Object.values(outcomes)
+        .flatMap(({ warning }) => (warning ? ` ${translateTweakMessage(warning, language)}` : []))
+        .join("")
       const successCount = undone.length
       const failCount = failures.length
       if (needsRestart(undone, tweaks)) setNeedsRestart(true)
@@ -548,15 +555,15 @@ function AppliedTweaksTab() {
         render:
           failCount > 0
             ? language === "pt"
-              ? `${successCount} ajuste(s) desfeito(s). Falharam ${failCount}: ${failures.join("; ")}`
-              : `${successCount} tweak(s) undone. Failed ${failCount}: ${failures.join("; ")}`
+              ? `${successCount} ajuste(s) desfeito(s). Falharam ${failCount}: ${failures.join("; ")}.${warnings}`
+              : `${successCount} tweak(s) undone. Failed ${failCount}: ${failures.join("; ")}.${warnings}`
             : language === "pt"
-              ? `Todos os ${successCount} ajustes foram desfeitos com sucesso!`
-              : `All ${successCount} tweaks undone successfully!`,
-        type: failCount > 0 ? "warning" : "success",
+              ? `Todos os ${successCount} ajustes foram desfeitos com sucesso!${warnings}`
+              : `All ${successCount} tweaks undone successfully!${warnings}`,
+        type: failCount > 0 || warnings ? "warning" : "success",
         isLoading: false,
         closeButton: true,
-        autoClose: failCount > 0 ? false : 4000,
+        autoClose: failCount > 0 || warnings ? false : 4000,
       })
     } catch (error: any) {
       log.error("Error undoing all tweaks:", error)

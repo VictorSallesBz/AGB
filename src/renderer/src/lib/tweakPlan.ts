@@ -11,12 +11,14 @@ export interface TweakOutcome {
   success: boolean
   cancelled?: boolean
   error?: string
+  warning?: string
 }
 
 export interface PlanResult {
   applied: string[]
   reverted: string[]
   failed: { name: string; error: string }[]
+  warnings: string[]
 }
 
 export function summarize(
@@ -31,6 +33,9 @@ export function summarize(
     failed: [...Object.entries(revert), ...Object.entries(apply)]
       .filter(([, outcome]) => !outcome.success && !outcome.cancelled)
       .map(([name, outcome]) => ({ name, error: outcome.error ?? "" })),
+    warnings: [...Object.values(revert), ...Object.values(apply)].flatMap(
+      ({ warning }) => warning ?? [],
+    ),
   }
 }
 

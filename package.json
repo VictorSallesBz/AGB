@@ -135,7 +135,7 @@
     ],
     "win": {
       "executableName": "agb",
-      "requestedExecutionLevel": "requireAdministrator",
+      "requestedExecutionLevel": "asInvoker",
       "icon": "resources/agb.ico",
       "target": [
         "nsis",

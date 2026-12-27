@@ -254,8 +254,24 @@ async function getSystemMetrics(): Promise<SystemMetrics> {
   }
 }
 
+/** Marks an instance that already went through the permission request, so it never asks in a loop. */
+const ELEVATED_ARG = "--elevated"
+
+/**
+ * The executable must not require administrator rights in its manifest: the sandboxed processes of
+ * Chromium use the same file, and on accounts without a split token (built-in Administrator, for
+ * example) Windows refuses to start them, so the app would close without showing a window.
+ * Returns true when an elevated instance took over and this one is ending.
+ */
+export async function elevateOnStart(): Promise<boolean> {
+  if (!app.isPackaged || process.argv.includes(ELEVATED_ARG)) return false
+  if (await getAdminStatus()) return false
+  return (await relaunchAsAdmin()).success
+}
+
 export async function relaunchAsAdmin(): Promise<{ success: boolean }> {
-  const args = app.isPackaged ? "" : ` -ArgumentList ${psQuote(`"${app.getAppPath()}"`)}`
+  const appArgs = app.isPackaged ? [ELEVATED_ARG] : [`"${app.getAppPath()}"`]
+  const args = ` -ArgumentList ${appArgs.map(psQuote).join(", ")}`
   // The new instance starts before this one ends, and would close itself if the lock were held.
   app.releaseSingleInstanceLock()
   const result = await executePowerShell({

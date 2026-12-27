@@ -4,7 +4,7 @@ import { pathToFileURL } from "url"
 import log from "electron-log"
 import Store from "electron-store"
 import { createTray } from "@main/tray"
-import { setupSystemHandlers } from "@main/system"
+import { elevateOnStart, setupSystemHandlers } from "@main/system"
 import { setupStartupHandlers } from "@main/startupApps"
 import { setupGameModeHandlers } from "@main/gameMode"
 import { setupCleanupHandlers } from "@main/cleanups"
@@ -98,6 +98,7 @@ function createWindow(): void {
   window.once("ready-to-show", () => {
     window.maximize()
     window.show()
+    console.log("Window shown")
     setTimeout(() => void checkForUpdatesQuietly(), 5000)
   })
   // Alt+F4 and the taskbar close button come here too, not only the button in the title bar.
@@ -136,36 +137,38 @@ function setupWindowHandlers(): void {
   })
 }
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit()
-} else {
+async function start(): Promise<void> {
+  // Before the lock: the elevated instance needs it.
+  if (await elevateOnStart()) return
+  if (!app.requestSingleInstanceLock()) {
+    app.quit()
+    return
+  }
   app.on("second-instance", showWindow)
   app.on("before-quit", () => {
     quitting = true
   })
   app.on("window-all-closed", () => app.quit())
 
-  app
-    .whenReady()
-    .then(() => {
-      // Before the window: the interface asks for data as soon as it loads.
-      setupWindowHandlers()
-      setupSystemHandlers()
-      setupStartupHandlers()
-      setupGameModeHandlers()
-      setupCleanupHandlers()
-      setupUtilityHandlers()
-      setupTweaksHandlers()
-      setupDNSHandlers()
-      setupBackupHandlers()
-      setupDebloatHandlers()
-      initAutoUpdater(() => mainWindow)
-      createWindow()
-      updateTray()
-      if (store.get("rpcEnabled") === true) void startDiscordRPC()
-    })
-    .catch((error) => {
-      console.error("Startup failed:", error)
-      app.exit(1)
-    })
+  await app.whenReady()
+  // Before the window: the interface asks for data as soon as it loads.
+  setupWindowHandlers()
+  setupSystemHandlers()
+  setupStartupHandlers()
+  setupGameModeHandlers()
+  setupCleanupHandlers()
+  setupUtilityHandlers()
+  setupTweaksHandlers()
+  setupDNSHandlers()
+  setupBackupHandlers()
+  setupDebloatHandlers()
+  initAutoUpdater(() => mainWindow)
+  createWindow()
+  updateTray()
+  if (store.get("rpcEnabled") === true) void startDiscordRPC()
 }
+
+start().catch((error) => {
+  console.error("Startup failed:", error)
+  app.exit(1)
+})

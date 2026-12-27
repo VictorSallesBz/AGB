@@ -5,6 +5,7 @@ export const en: LocaleData = {
     // Navigation
     navHome: "Dashboard",
     navTweaks: "Tweaks",
+    navPerformance: "Performance",
     navDebloat: "Apps",
     navUtilities: "Utilities",
     navCleaner: "Clean",

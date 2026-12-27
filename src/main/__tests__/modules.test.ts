@@ -14,6 +14,7 @@ vi.mock("electron", () => ({
 
 const { sweep } = await import("@main/cleanups")
 const { mergeGpuPreference, mergeLayers, UTILITY_SCRIPTS } = await import("@main/utilities")
+const { CHECKUP_SCRIPT } = await import("@main/performance")
 const { buildRestoreScript, parseSession } = await import("@main/gameMode")
 const { buildToggleScript, STARTUP_SCRIPT } = await import("@main/startupApps")
 const { DETECTION_SCRIPT } = await import("@main/detectTweaks")
@@ -199,6 +200,7 @@ describe("embedded scripts", () => {
         ...tweakFiles,
         detection: DETECTION_SCRIPT,
         startup: STARTUP_SCRIPT,
+        checkup: CHECKUP_SCRIPT,
         toggleRun: toggle("registry", "HKCU"),
         toggleFolder: toggle("folder", "FolderUser"),
         toggleService: toggle("service", "Service"),

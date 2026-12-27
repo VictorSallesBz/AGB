@@ -5,6 +5,7 @@ import {
   Box,
   EthernetPort,
   Folder,
+  Gauge,
   Home,
   Icon,
   RotateCw,
@@ -31,6 +32,7 @@ import useLanguageStore from "../store/languageStore"
 const tabIcons = {
   home: <Home size={20} />,
   tweaks: <Wrench size={20} />,
+  performance: <Gauge size={20} />,
   debloat: <Bubbles size={20} />,
   clean: <Icon iconNode={broom} size={20} />,
   backup: <Folder size={20} />,
@@ -48,6 +50,7 @@ function Nav({ collapsed }) {
   const tabs = {
     home: { label: t("navHome"), path: "/" },
     tweaks: { label: t("navTweaks"), path: "/tweaks" },
+    performance: { label: t("navPerformance"), path: "/performance" },
     debloat: { label: t("navDebloat"), path: "/debloat" },
     utilities: { label: t("navUtilities"), path: "/utilities" },
     clean: { label: t("navCleaner"), path: "/clean" },

@@ -40,6 +40,7 @@ O AGB é gratuito e mantido de forma independente. Se o programa ajudou a melhor
   - [6. Restauração e Backup](#6-restauração-e-backup)
   - [7. Gerenciador e Benchmark de DNS](#7-gerenciador-e-benchmark-de-dns)
   - [8. Configurações, Apoio e Reporte de Bugs](#8-configurações-apoio-e-reporte-de-bugs)
+  - [9. Desempenho (Check-up e Medidor de FPS)](#9-desempenho-check-up-e-medidor-de-fps)
 - [Índice dos 66 Ajustes](#índice-dos-66-ajustes)
 - [Manual Completo dos 66 Ajustes](#manual-completo-dos-66-ajustes)
 
@@ -220,6 +221,14 @@ Permite testar e aplicar servidores DNS nas placas de rede conectadas à interne
 ![Modal Apoiar o AGB — PIX e Ko-fi](images/screenshots/11-apoiar.png)
 
 ![Modal Bugs e Sugestões via GitHub](images/screenshots/12-feedback.png)
+
+### 9. Desempenho (Check-up e Medidor de FPS)
+
+- **Check-up do PC:** procura o que costuma tirar mais FPS do que qualquer ajuste resolve: monitor abaixo da taxa máxima, cabo ligado na placa-mãe, RAM abaixo da velocidade dos pentes (XMP/EXPO), um só pente, Resizable BAR, conexão da placa de vídeo, driver de vídeo ausente, disco cheio, memória virtual e plano de energia. Só lê: não altera nada. Resizable BAR e conexão da placa são verificados apenas em placas NVIDIA.
+- **Medidor de FPS antes e depois:** mede 60 segundos do seu jogo e compara o FPS médio e o 1% mais lento antes e depois de um ajuste. Com pelo menos 3 medições de cada lado, diz se a diferença é real ou só a variação normal entre partidas.
+- **Como medir direito:** use sempre o mesmo trecho do jogo, mude um ajuste por vez e desligue o V-Sync e o limite de FPS.
+
+O medidor usa o [PresentMon](https://github.com/GameTechDev/PresentMon), da Intel (licença MIT, incluída no aplicativo). Ele escuta eventos do Windows e não entra no processo do jogo. Os resultados ficam só no seu PC.
 
 ---
 

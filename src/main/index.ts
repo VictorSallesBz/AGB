@@ -8,6 +8,7 @@ import { elevateOnStart, setupSystemHandlers } from "@main/system"
 import { setupStartupHandlers } from "@main/startupApps"
 import { setupGameModeHandlers } from "@main/gameMode"
 import { setupCleanupHandlers } from "@main/cleanups"
+import { setupPerformanceHandlers } from "@main/performance"
 import { setupUtilityHandlers } from "@main/utilities"
 import { setupTweaksHandlers } from "@main/tweakHandler"
 import { setupDNSHandlers } from "@main/dnsHandler"
@@ -162,6 +163,7 @@ async function start(): Promise<void> {
   setupStartupHandlers()
   setupGameModeHandlers()
   setupCleanupHandlers()
+  setupPerformanceHandlers()
   setupUtilityHandlers()
   setupTweaksHandlers()
   setupDNSHandlers()

@@ -86,6 +86,7 @@
         "to": ".",
         "filter": [
           "*.exe",
+          "*-LICENSE.txt",
           "*.ico",
           "*.nip",
           "*.pow"

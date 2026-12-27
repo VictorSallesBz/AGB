@@ -9,6 +9,7 @@ import UpdateManager from "./components/updatemanager"
 import Home from "./pages/Home"
 import Tweaks from "./pages/Tweaks"
 import Clean from "./pages/Clean"
+import Performance from "./pages/Performance"
 import Utilities from "./pages/Utilities"
 import DNS from "./pages/DNS"
 import Settings from "./pages/Settings"
@@ -64,6 +65,7 @@ function App(): React.ReactElement {
             <Route path="/debloat" element={<Debloat />} />
             <Route path="/clean" element={<Clean />} />
             <Route path="/backup" element={<Backup />} />
+            <Route path="/performance" element={<Performance />} />
             <Route path="/utilities" element={<Utilities />} />
             <Route path="/dns" element={<DNS />} />
             <Route path="/settings" element={<Settings />} />

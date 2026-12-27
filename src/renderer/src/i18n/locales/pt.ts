@@ -5,6 +5,7 @@ export const pt: LocaleData = {
     // Navegação
     navHome: "Painel",
     navTweaks: "Ajustes",
+    navPerformance: "Desempenho",
     navDebloat: "Aplicativos",
     navUtilities: "Utilitários",
     navCleaner: "Limpeza",

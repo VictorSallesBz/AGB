@@ -1,10 +1,13 @@
+import { tweakCaution } from "./tweakCautions"
+
 /**
  * Utility functions for optimization profiles
  */
 
 /**
  * Filters profile tweaks to only include tweaks that are compatible with the system's hardware.
- * Specifically handles GPU vendor-specific optimizations (NVIDIA vs AMD).
+ * Handles GPU vendor-specific optimizations (NVIDIA vs AMD) and leaves out what can lower
+ * performance on this computer.
  *
  * @param tweakNames Array of tweak IDs in the profile
  * @param systemInfo System information object from useSystemStore
@@ -37,7 +40,7 @@ export function getFilteredProfileTweaks(tweakNames: string[], systemInfo?: any)
       return isAmd && !isNvidia
     }
 
-    return true
+    return !tweakCaution(name, systemInfo, "en")?.skip
   })
 }
 

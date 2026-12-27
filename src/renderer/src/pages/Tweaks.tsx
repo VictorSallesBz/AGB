@@ -43,7 +43,24 @@ import remarkGfm from "remark-gfm"
 import type { Tweak } from "@/types/index"
 import { translateTweakMessage } from "@/lib/tweakMessages"
 import { planFor, type TweakPlan } from "@/lib/tweakPlan"
+import { fpsEffect, tweakCaution } from "@/lib/tweakCautions"
 import PlanModal from "@/components/PlanModal"
+
+/** Why this tweak can hurt on this computer in particular. */
+function CautionBox({ name, className = "" }: { name: string; className?: string }) {
+  const language = useLanguageStore((state) => state.language)
+  const systemInfo = useSystemStore((state) => state.systemInfo)
+  const caution = tweakCaution(name, systemInfo, language)
+  if (!caution) return null
+  return (
+    <div
+      className={`p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-400 ${className}`}
+    >
+      <AlertTriangle className="w-4 h-4 shrink-0" />
+      <span>{caution.message}</span>
+    </div>
+  )
+}
 
 function Tweaks() {
   const { t, language } = useLanguageStore()
@@ -313,9 +330,9 @@ function Tweaks() {
 
   const handleToggle = async (tweak: Tweak): Promise<void> => {
     const turningOn = tweak.reversible === false || !toggleStates[tweak.name]
-    if (tweak.modal && turningOn) {
+    if ((tweak.modal || tweakCaution(tweak.name, systemInfo, language)?.skip) && turningOn) {
       setSelectedTweak(tweak)
-      setModalContent(tweak.modal)
+      setModalContent(tweak.modal ?? null)
       setIsModalOpen(true)
       return
     }
@@ -461,6 +478,7 @@ function Tweaks() {
           <h3 className="text-xl font-semibold text-agb-text mb-3">
             {translateTweakTitle(selectedTweak?.name || "", selectedTweak?.title || "", language)}
           </h3>
+          {selectedTweak && <CautionBox name={selectedTweak.name} className="mb-3" />}
           <div className="text-agb-text-secondary text-sm leading-6 max-h-64 overflow-y-auto custom-scrollbar mb-6 prose dark:prose-invert marker:text-agb-secondary">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {String(
@@ -523,6 +541,7 @@ function Tweaks() {
             </div>
 
             <div className="overflow-y-auto custom-scrollbar space-y-4 pr-1 flex-1">
+              <CautionBox name={detailsTweak.name} />
               {detailsTweak.warning && (
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-300">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
@@ -746,6 +765,7 @@ function Tweaks() {
               sortedTweaks.map((tweak) => {
                 const isActive = !!toggleStates[tweak.name]
                 const compatibility = isTweakCompatible(tweak)
+                const effect = fpsEffect(tweak.name, tweak.category, language)
 
                 const cardContent = (
                   <div className="p-4 @lg:px-5 @lg:py-4 flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4">
@@ -762,17 +782,20 @@ function Tweaks() {
                             </div>
                           </Tooltip>
                         )}
-                        {tweak.recommended && (
-                          <Tooltip
-                            content={language === "pt" ? "Ajuste Recomendado" : "Recommended Tweak"}
-                            delay={0.3}
-                            side="bottom"
-                          >
-                            <div className="p-1 bg-green-500/50 rounded-md hover:bg-green-500/80 transition-colors shrink-0">
-                              <Star className="w-3.5 h-3.5 text-white fill-white" />
-                            </div>
-                          </Tooltip>
-                        )}
+                        {tweak.recommended &&
+                          !tweakCaution(tweak.name, systemInfo, language)?.skip && (
+                            <Tooltip
+                              content={
+                                language === "pt" ? "Ajuste Recomendado" : "Recommended Tweak"
+                              }
+                              delay={0.3}
+                              side="bottom"
+                            >
+                              <div className="p-1 bg-green-500/50 rounded-md hover:bg-green-500/80 transition-colors shrink-0">
+                                <Star className="w-3.5 h-3.5 text-white fill-white" />
+                              </div>
+                            </Tooltip>
+                          )}
                         {tweak.addedversion &&
                           isNewInCurrentVersion(tweak.addedversion, CURRENT_VERSION) && (
                             <Tooltip
@@ -877,6 +900,8 @@ function Tweaks() {
                         <p className="text-agb-text-secondary text-sm leading-relaxed mt-1">
                           {translateTweakDesc(tweak.name, tweak.description, language)}
                         </p>
+                        {effect && <p className="text-agb-text-muted text-xs mt-1">{effect}</p>}
+                        <CautionBox name={tweak.name} className="mt-2" />
                       </div>
                     </div>
 

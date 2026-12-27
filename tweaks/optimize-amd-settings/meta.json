@@ -1,14 +1,11 @@
 {
   "title": "Optimize AMD Settings",
   "name": "optimize-amd-settings",
+  "warning": "The shorter frame queue lowers latency, but can reduce FPS when the processor is the limit.",
   "risk": "safe",
   "modal": "Changes these AMD Radeon driver settings in the registry:\n- turns off ULPS, a low-power state that can cause stutters;\n- turns on the driver's shader cache;\n- shortens the frame queue to 1;\n- raises to 8 seconds the time Windows waits before restarting the driver.",
   "reversible": true,
   "deepDescription": "- ULPS (Ultra Low Power State): off\n- Driver shader cache: on\n- Flip queue: 1 frame\n- TDR delay: 8 seconds",
-  "category": [
-    "Performance",
-    "GPU",
-    "Gaming"
-  ],
+  "category": ["Performance", "GPU", "Gaming"],
   "description": "Turns off ULPS, enables the driver's shader cache, shortens the frame queue and raises the GPU response timeout on AMD Radeon cards."
 }

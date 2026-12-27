@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27T17:31:23.476Z",
+  "version": "2026-12-27T18:34:22.418Z",
   "tweaks": [
     {
       "id": "24-hour-clock",
@@ -284,7 +284,7 @@
         "Gaming",
         "GPU"
       ],
-      "recommended": true,
+      "recommended": false,
       "reversible": true,
       "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-mpo",
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-mpo/meta.json"
@@ -613,8 +613,8 @@
     },
     {
       "id": "optimize-input-lag",
-      "title": "Optimize Input Lag (Mouse & Keyboard)",
-      "description": "Turns off accessibility shortcuts that interrupt games (such as pressing Shift 5 times) and shortens the mouse and keyboard event queue from 100 to 64.",
+      "title": "Turn Off Shortcuts That Interrupt Games",
+      "description": "Turns off accessibility shortcuts that interrupt games, such as the prompt shown after pressing Shift 5 times.",
       "category": [
         "Performance",
         "Gaming"

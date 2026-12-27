@@ -1,13 +1,10 @@
 {
-  "title": "Optimize Input Lag (Mouse & Keyboard)",
+  "title": "Turn Off Shortcuts That Interrupt Games",
   "name": "optimize-input-lag",
   "risk": "safe",
-  "description": "Turns off accessibility shortcuts that interrupt games (such as pressing Shift 5 times) and shortens the mouse and keyboard event queue from 100 to 64.",
-  "deepDescription": "Sets DataQueueSize to 64 for mouclass and kbdclass (the Windows default is 100) and turns off the keyboard shortcuts of StickyKeys, FilterKeys and ToggleKeys.",
+  "description": "Turns off accessibility shortcuts that interrupt games, such as the prompt shown after pressing Shift 5 times.",
+  "deepDescription": "Turns off the keyboard shortcuts of StickyKeys, FilterKeys and ToggleKeys.",
   "recommended": true,
   "top": true,
-  "category": [
-    "Performance",
-    "Gaming"
-  ]
+  "category": ["Performance", "Gaming"]
 }

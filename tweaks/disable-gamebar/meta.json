@@ -4,10 +4,8 @@
   "risk": "caution",
   "warning": "Do not use on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D): Windows uses Game Bar to place the game on the right cores.",
   "description": "Removes Xbox Game Bar and turns off background game recording.",
-  "docs_warning": "Do not enable this if you have an X3D CPU (e.g., AMD Ryzen 7 7800X3D / 9800X3D) as Windows uses Game Bar to allocate 3D V-Cache cores to games.",
+  "docs_warning": "Do not use on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D): Windows uses Game Bar to place the game on the 3D V-Cache cores.",
   "modal": "Removes Game Bar (Win + G) and background recording. You won't miss it if you record with another program.\n\n**Do not use** on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D): Windows uses Game Bar there to recognize the game and place it on the 3D V-Cache cores. Single-chiplet X3D CPUs such as the 5800X3D, 7800X3D and 9800X3D do not depend on it.",
   "deepDescription": "Uninstalls the Xbox Game Bar package and turns off GameDVR through the registry. Undoing it reinstalls Game Bar from the Microsoft Store.",
-  "category": [
-    "Performance"
-  ]
+  "category": ["Performance"]
 }

@@ -39,12 +39,22 @@ export function describeSticks(sizes: number[]): string {
 
 // systeminformation shortens the processor name ("Gen Intel® Core™ i7-13700K").
 const NAMES_SCRIPT = `
+$systemDisk = try { Get-Partition -DriveLetter $env:SystemDrive[0] -ErrorAction Stop | Get-Disk | Get-PhysicalDisk } catch { $null }
 ConvertTo-Json -Compress -InputObject @{
+  laptop = (Get-CimInstance Win32_ComputerSystem).PCSystemType -eq 2
+  hdd = [string]$systemDisk.MediaType -eq 'HDD'
   cpu = [string](Get-CimInstance Win32_Processor | Select-Object -First 1).Name
   version = [string](Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion').DisplayVersion
 }`
 
-async function readNames(): Promise<{ cpu?: string; version?: string }> {
+interface Names {
+  cpu?: string
+  version?: string
+  laptop?: boolean
+  hdd?: boolean
+}
+
+async function readNames(): Promise<Names> {
   const { output } = await executePowerShell({ script: NAMES_SCRIPT, name: "system-names" })
   try {
     return JSON.parse((output ?? "").trim())
@@ -105,6 +115,8 @@ async function getSystemInfo(): Promise<SystemInfo> {
     cpu_model: names.cpu?.replace(/\s+/g, " ").trim() || cpu.brand,
     cpu_cores: cpu.physicalCores || cpu.cores,
     cpu_threads: cpu.cores || os.cpus().length,
+    is_laptop: names.laptop === true,
+    system_drive_hdd: names.hdd === true,
     memory_total: os.totalmem(),
     memory_type: sticks[0]?.type || "",
     memory_clock: sticks[0]?.clockSpeed || undefined,

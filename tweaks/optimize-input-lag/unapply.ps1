@@ -1,5 +1,6 @@
+# AGB 1.0.0 wrote this value, which Windows does not read
 foreach ($driver in "mouclass", "kbdclass") {
-    Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$driver\Parameters" -Name "DataQueueSize" -Value 100 -Type DWord
+    Remove-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$driver\Parameters" -Name "DataQueueSize" -ErrorAction SilentlyContinue
 }
 $accessibility = "HKCU:\Control Panel\Accessibility"
 Set-ItemProperty -Path "$accessibility\StickyKeys" -Name "Flags" -Value "510" -Type String

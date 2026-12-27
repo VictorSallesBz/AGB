@@ -6,7 +6,9 @@ import Checkbox from "@/components/ui/Checkbox"
 import { invoke } from "@/lib/electron"
 import { translateTweakMessage } from "@/lib/tweakMessages"
 import { needsRestart, summarize, type PlanResult, type TweakPlan } from "@/lib/tweakPlan"
+import { tweakCaution } from "@/lib/tweakCautions"
 import useRestartStore from "@/store/restartState"
+import useSystemStore from "@/store/systemInfo"
 import useLanguageStore, { translateTweakTitle, translateTweakWarning } from "@/store/languageStore"
 import type { Tweak } from "@/types/index"
 
@@ -27,6 +29,7 @@ export default function PlanModal({
 }: PlanModalProps): React.ReactElement {
   const language = useLanguageStore((state) => state.language)
   const setNeedsRestart = useRestartStore((state) => state.setNeedsRestart)
+  const systemInfo = useSystemStore((state) => state.systemInfo)
   const [withRestorePoint, setWithRestorePoint] = useState(true)
   const [busy, setBusy] = useState(false)
   const isPt = language === "pt"
@@ -113,14 +116,18 @@ export default function PlanModal({
         </h3>
         <ul className="list-disc pl-5">
           {names.map((name) => {
-            const warning = tweaks.find((tweak) => tweak.name === name)?.warning
+            const general = tweaks.find((tweak) => tweak.name === name)?.warning
+            // What applies to this computer matters more than the general warning.
+            const warning =
+              tweakCaution(name, systemInfo, language)?.message ??
+              (general && translateTweakWarning(name, general, language))
             return (
               <li key={name}>
                 {titleOf(name)}
                 {showWarnings && warning && (
                   <span className="flex items-start gap-1 text-xs leading-5 text-amber-400">
                     <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                    {translateTweakWarning(name, warning, language)}
+                    {warning}
                   </span>
                 )}
               </li>
@@ -143,6 +150,7 @@ export default function PlanModal({
         <>
           {list(isPt ? "Serão aplicados" : "Will be applied", plan.apply, true)}
           {list(isPt ? "Serão desfeitos" : "Will be reverted", plan.revert, false)}
+          {list(isPt ? "Fora do perfil neste PC" : "Left out on this PC", plan.skipped ?? [], true)}
           {plan.apply.length + plan.revert.length === 0 ? (
             <p>{isPt ? "Não há nada para alterar." : "There is nothing to change."}</p>
           ) : (

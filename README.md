@@ -2,16 +2,16 @@
 
 Otimizador gratuito e de código aberto para **Windows 10 e Windows 11**, feito para reduzir processos em segundo plano e deixar o sistema mais responsivo em jogos e no dia a dia. O ganho de FPS depende do seu PC e do jogo.
 
-[![Versão](https://img.shields.io/badge/Versão-1.0.0-10b981?style=for-the-badge)](https://github.com/VictorSallesBz/AGB/releases/latest)
-[![Baixar Instalador](https://img.shields.io/badge/Download-Instalador_.EXE-2563eb?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.0.0-setup.exe)
+[![Versão](https://img.shields.io/badge/Versão-1.1.0-10b981?style=for-the-badge)](https://github.com/VictorSallesBz/AGB/releases/latest)
+[![Baixar Instalador](https://img.shields.io/badge/Download-Instalador_.EXE-2563eb?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.0-setup.exe)
 [![Ajustes](https://img.shields.io/badge/Ajustes-66_Tweaks-6366f1?style=for-the-badge)](#manual-completo-dos-66-ajustes)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB)
 [![Discord](https://img.shields.io/badge/Discord-Comunidade_AGB-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/b3HekDzKGS)
 [![Apoiar](https://img.shields.io/badge/Ko--fi-Apoiar_o_Projeto-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/victorsalles)
 
-### Baixar AGB v1.0.0 (Windows 10 e 11)
-- [**Baixar Instalador (`agb-1.0.0-setup.exe`) — Recomendado**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.0.0-setup.exe) — abre direto com dois cliques e cria atalho na Área de Trabalho.
-- [**Baixar Versão Portátil (`AGB-1.0.0-win.zip`)**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.0.0-win.zip) — sem instalação: basta extrair a pasta e abrir `agb.exe`.
+### Baixar AGB v1.1.0 (Windows 10 e 11)
+- [**Baixar Instalador (`agb-1.1.0-setup.exe`) — Recomendado**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.0-setup.exe) — abre direto com dois cliques e cria atalho na Área de Trabalho.
+- [**Baixar Versão Portátil (`AGB-1.1.0-win.zip`)**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.1.0-win.zip) — sem instalação: basta extrair a pasta e abrir `agb.exe`.
 - [**Página de Releases**](https://github.com/VictorSallesBz/AGB/releases/latest)
 
 ### Apoiar o desenvolvimento
@@ -57,14 +57,14 @@ O AGB é gratuito e mantido de forma independente. Se o programa ajudou a melhor
 
 ### Opção 1 — Instalador `.exe` (Recomendado)
 Você não precisa instalar Node.js nem mexer com comandos:
-1. Baixe [**agb-1.0.0-setup.exe**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.0.0-setup.exe).
+1. Baixe [**agb-1.1.0-setup.exe**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.0-setup.exe).
 2. Dê dois cliques no arquivo.
    > **SmartScreen:** se o Windows mostrar a tela azul ("O Windows protegeu o computador"), clique em **"Mais informações"** e depois em **"Executar assim mesmo"**. Isso acontece porque o aplicativo ainda não usa certificado pago de assinatura digital.
 3. Avance no instalador para criar os atalhos na Área de Trabalho e no Menu Iniciar.
 4. Ao abrir o **AGB**, aceite a permissão de **Administrador** (ela é necessária para alterar chaves de registro, planos de energia e serviços do Windows).
 
 ### Opção 2 — Versão Portátil `.zip`
-1. Baixe [**AGB-1.0.0-win.zip**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.0.0-win.zip).
+1. Baixe [**AGB-1.1.0-win.zip**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.1.0-win.zip).
 2. Clique com o botão direito no arquivo e escolha **Extrair tudo...**.
 3. Abra a pasta extraída e execute **`agb.exe`** como Administrador.
 
@@ -101,8 +101,9 @@ O Painel centraliza a visão geral da sua máquina e oferece otimização rápid
 - **Game Booster:** Durante a partida, usa o melhor plano de energia disponível e pausa a Pesquisa do Windows, os downloads de atualizações e as notificações. Ao desativar, tudo volta como estava.
 - **Perfis de Otimização Pré-Configurados:**
   - **Perfil Leve (9 ajustes):** Ideal para notebooks, PCs de trabalho ou quem busca estabilidade total com melhorias essenciais de resposta e privacidade.
-  - **Perfil Recomendado (18 ajustes):** Equilíbrio ideal para a maioria dos jogadores (inclusive CS2), reduzindo processos secundários e melhorando rede, MPO, USB e tempo de resposta sem sacrificar recursos comuns do Windows.
-  - **Perfil Agressivo (29 ajustes no perfil / 28 aplicados conforme sua GPU):** Focado em máximo FPS e latência mínima. Detecta automaticamente se sua placa de vídeo é **NVIDIA** ou **AMD** e aplica exclusivamente a otimização correspondente (`optimize-nvidia-settings` ou `optimize-amd-settings`).
+  - **Perfil Recomendado (17 ajustes):** Equilíbrio ideal para a maioria dos jogadores (inclusive CS2), reduzindo processos secundários e melhorando rede, USB e tempo de resposta sem sacrificar recursos comuns do Windows.
+  - **Perfil Agressivo (28 ajustes no perfil / 27 aplicados conforme sua GPU):** Focado em máximo FPS e latência mínima. Detecta automaticamente se sua placa de vídeo é **NVIDIA** ou **AMD** e aplica exclusivamente a otimização correspondente (`optimize-nvidia-settings` ou `optimize-amd-settings`).
+- **Avisos para o seu PC:** O AGB compara cada ajuste com o seu hardware. O que pode baixar o FPS ou causar travadinhas aparece com um aviso, e os casos mais prováveis ficam fora dos perfis (por exemplo, o plano de energia em Ryzen X3D de dois chips ou o HAGS em placas com até 6 GB).
 - **Botão "Ver ajustes" do Perfil:** Abre o modal detalhando todos os ajustes do perfil, se cada um já está **Ativo** ou **Desativado**, um botão **Manual** individual (que leva direto para a seção correspondente neste README) e o botão para aplicar todo o perfil com um clique.
 
 ![Detalhes dos Ajustes do Perfil](images/screenshots/02-perfil-detalhes.png)
@@ -236,31 +237,31 @@ Clique em qualquer item para ir direto até a explicação dele:
 | [Desativar Apps da MS Store em Segundo Plano](#disable-background-ms-store-apps) | `disable-background-ms-store-apps` | Desempenho, Privacidade | Baixo | Sim | Agressivo |
 | [Desativar Sugestões e Apps Promocionais](#consumer-features) | `consumer-features` | Privacidade | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Microsoft Copilot](#disable-copilot) | `disable-copilot` | Desempenho, Privacidade | Baixo | Sim | Agressivo |
-| [Desativar Isolamento de Núcleo (HVCI)](#disable-core-isolation) | `disable-core-isolation` | Desempenho, Jogos (Gaming) | Baixo | Sim | — |
-| [Desativar Proteção em Tempo Real do Defender](#disable-defender-rtp) | `disable-defender-rtp` | Desempenho, Geral | Baixo | Sim | — |
+| [Desativar Isolamento de Núcleo (HVCI)](#disable-core-isolation) | `disable-core-isolation` | Desempenho, Jogos (Gaming) | Médio | Sim | — |
+| [Desativar Proteção em Tempo Real do Defender](#disable-defender-rtp) | `disable-defender-rtp` | Desempenho, Geral | Alto | Sim | — |
 | [Desativar Delivery Optimization (Updates P2P)](#disable-delivery-optimization) | `disable-delivery-optimization` | Rede, Desempenho, Privacidade | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Pré-carregamento do Microsoft Edge](#disable-edge-pre-launching) | `disable-edge-pre-launching` | Sistema, Privacidade | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Inicialização Rápida (Fast Startup)](#disable-fast-startup) | `disable-fast-startup` | Sistema, Desempenho | Baixo | Sim | Recomendado, Agressivo |
-| [Desativar Xbox Game Bar](#disable-gamebar) | `disable-gamebar` | Desempenho | Baixo | Sim | — |
-| [Desativar Hibernação do Sistema](#disable-hibernation) | `disable-hibernation` | Desempenho, Geral | Baixo | Sim | — |
+| [Desativar Xbox Game Bar](#disable-gamebar) | `disable-gamebar` | Desempenho | Médio | Sim | — |
+| [Desativar Hibernação do Sistema](#disable-hibernation) | `disable-hibernation` | Desempenho, Geral | Médio | Sim | — |
 | [Desativar Rastreamento de Localização](#disable-location-tracking) | `disable-location-tracking` | Privacidade | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Tela de Bloqueio](#disable-lockscreen) | `disable-lockscreen` | Aparência, Geral | Baixo | Sim | — |
 | [Desativar Desfoque da Tela de Bloqueio](#disable-lockscreen-blur) | `disable-lockscreen-blur` | Aparência, Geral | Baixo | Sim | — |
 | [Desativar Dicas na Tela de Bloqueio](#disable-lockscreen-tips) | `disable-lockscreen-tips` | Geral | Baixo | Sim | — |
-| [Desativar Compressão de Memória RAM](#disable-memory-compression) | `disable-memory-compression` | Desempenho, Jogos (Gaming) | Baixo | Sim | — |
+| [Desativar Compressão de Memória RAM](#disable-memory-compression) | `disable-memory-compression` | Desempenho, Jogos (Gaming) | Médio | Sim | — |
 | [Desativar Aceleração do Mouse (Entrada 1:1)](#disable-mouse-acceleration) | `disable-mouse-acceleration` | Desempenho, Jogos (Gaming) | Baixo | Sim | Leve, Recomendado, Agressivo |
-| [Desativar Multiplane Overlay (MPO)](#disable-mpo) | `disable-mpo` | Desempenho, Jogos (Gaming), GPU (Placa de Vídeo) | Baixo | Sim | Recomendado, Agressivo |
-| [Desativar Avisos de Segurança RDP](#disable-rdp-warnings) | `disable-rdp-warnings` | Geral, Privacidade | Baixo | Sim | — |
+| [Desativar Multiplane Overlay (MPO)](#disable-mpo) | `disable-mpo` | Desempenho, Jogos (Gaming), GPU (Placa de Vídeo) | Baixo | Sim | — |
+| [Desativar Avisos de Segurança RDP](#disable-rdp-warnings) | `disable-rdp-warnings` | Geral, Privacidade | Médio | Sim | — |
 | [Desativar Windows Recall](#disable-windows-recall) | `disable-windows-recall` | Privacidade | Baixo | Sim | Agressivo |
 | [Desativar Armazenamento Reservado](#disable-reserved-storage) | `disable-reserved-storage` | Sistema, Desempenho | Baixo | Sim | — |
 | [Desativar Sugestões da Store na Busca](#disable-store-search-suggestions) | `disable-store-search-suggestions` | Aparência, Privacidade | Baixo | Sim | — |
-| [Desativar SysMain (Superfetch)](#disable-sysmain) | `disable-sysmain` | Desempenho, Sistema | Baixo | Sim | — |
+| [Desativar SysMain (Superfetch)](#disable-sysmain) | `disable-sysmain` | Desempenho, Sistema | Médio | Sim | — |
 | [Ocultar Pesquisa da Barra de Tarefas](#disable-taskbar-search) | `disable-taskbar-search` | Geral, Aparência | Baixo | Sim | — |
 | [Desativar Telemetria e Coleta de Dados](#disable-telemetry) | `disable-telemetry` | Privacidade, Desempenho | Baixo | Sim | Leve, Recomendado, Agressivo |
-| [Desativar Túnel IPv6 Teredo](#disable-teredo) | `disable-teredo` | Rede, Jogos (Gaming) | Baixo | Sim | — |
+| [Desativar Túnel IPv6 Teredo](#disable-teredo) | `disable-teredo` | Rede, Jogos (Gaming) | Médio | Sim | — |
 | [Desativar Suspensão Seletiva de USB](#disable-usb-selective-suspend) | `disable-usb-selective-suspend` | Desempenho, Jogos (Gaming) | Baixo | Sim | Recomendado, Agressivo |
 | [Desativar Sensor de Wi-Fi (Wi-Fi Sense)](#disable-wifi-sense) | `disable-wifi-sense` | Privacidade, Rede, Geral | Baixo | Sim | — |
-| [Desativar Serviços Xbox](#disable-xbox-services) | `disable-xbox-services` | Jogos (Gaming), Desempenho | Baixo | Sim | — |
+| [Desativar Serviços Xbox](#disable-xbox-services) | `disable-xbox-services` | Jogos (Gaming), Desempenho | Médio | Sim | — |
 | [Ativar Modo Escuro no Sistema](#enable-dark-mode) | `enable-dark-mode` | Geral, Aparência | Baixo | Sim | — |
 | [Ativar 'Finalizar Tarefa' no Botão Direito](#enable-end-task-right-click) | `enable-end-task-right-click` | Geral | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Ativar Modo de Jogo do Windows](#enable-game-mode) | `enable-game-mode` | Geral, Desempenho, Jogos (Gaming) | Baixo | Sim | Leve, Recomendado, Agressivo |
@@ -274,26 +275,26 @@ Clique em qualquer item para ir direto até a explicação dele:
 | [Eliminar Atraso de Menus (MenuShowDelay 0)](#menu-show-delay-zero) | `menu-show-delay-zero` | Desempenho, Aparência | Baixo | Sim | Agressivo |
 | [Otimizar Configurações AMD Radeon](#optimize-amd-settings) | `optimize-amd-settings` | Desempenho, GPU (Placa de Vídeo), Jogos (Gaming) | Baixo | Sim | Agressivo |
 | [Otimizar Desempenho do Discord](#optimize-discord) | `optimize-discord` | Desempenho, Jogos (Gaming), Geral | Baixo | Sim | Agressivo |
-| [Otimizar Input Lag (Mouse e Teclado)](#optimize-input-lag) | `optimize-input-lag` | Desempenho, Jogos (Gaming) | Baixo | Sim | Recomendado, Agressivo |
+| [Desligar Atalhos que Interrompem o Jogo](#optimize-input-lag) | `optimize-input-lag` | Desempenho, Jogos (Gaming) | Baixo | Sim | Recomendado, Agressivo |
 | [Otimizar Configurações de Rede (TCP/IP)](#optimize-network-settings) | `optimize-network-settings` | Rede, Jogos (Gaming) | Baixo | Sim | Recomendado, Agressivo |
 | [Otimizar Sistema de Arquivos NTFS](#optimize-ntfs) | `optimize-ntfs` | Desempenho, Sistema | Baixo | Sim | Recomendado, Agressivo |
 | [Otimizar Configurações NVIDIA](#optimize-nvidia-settings) | `optimize-nvidia-settings` | Desempenho, GPU (Placa de Vídeo), Jogos (Gaming) | Baixo | Sim | Agressivo |
 | [Otimizar Efeitos Visuais do Windows](#optimize-visual-effects) | `optimize-visual-effects` | Desempenho, Aparência | Baixo | Sim | — |
 | [Preferir IPv4 em vez de IPv6](#prefer-ipv4-over-ipv6) | `prefer-ipv4-over-ipv6` | Rede, Jogos (Gaming) | Baixo | Sim | Agressivo |
 | [Abrir Explorer em 'Este Computador' e Ocultar Galeria](#remove-explorer-home-and-gallery) | `remove-explorer-home-and-gallery` | Aparência, Geral | Baixo | Sim | — |
-| [Remover Aplicativos Xbox Integrados](#remove-gaming-apps) | `remove-gaming-apps` | Desempenho, Privacidade | Baixo | Não | — |
+| [Remover Aplicativos Xbox Integrados](#remove-gaming-apps) | `remove-gaming-apps` | Desempenho, Privacidade | Médio | Não | — |
 | [Remover Integração com Bing e Busca Web](#remove-ms-bing-integration) | `remove-ms-bing-integration` | Privacidade, Desempenho | Baixo | Sim | Leve, Recomendado, Agressivo |
-| [Remover Microsoft OneDrive](#remove-onedrive) | `remove-onedrive` | Desempenho, Geral, Privacidade | Baixo | Sim | — |
+| [Remover Microsoft OneDrive](#remove-onedrive) | `remove-onedrive` | Desempenho, Geral, Privacidade | Médio | Sim | — |
 | [Restaurar Menu de Contexto Clássico do Windows 10](#revert-context-menu) | `revert-context-menu` | Geral, Aparência | Baixo | Sim | — |
 | [Reverter Layout do Menu Iniciar e Ocultar Recomendações](#revert-start-menu-layout) | `revert-start-menu-layout` | Aparência, Geral | Baixo | Sim | — |
 | [Definir PowerShell 7 como Padrão](#set-powershell7-default) | `set-powershell7-default` | Geral | Baixo | Sim | — |
-| [Configurar Serviços Desnecessários para Manual](#set-services-to-manual) | `set-services-to-manual` | Desempenho, Jogos (Gaming) | Baixo | Sim | Agressivo |
+| [Configurar Serviços Desnecessários para Manual](#set-services-to-manual) | `set-services-to-manual` | Desempenho, Jogos (Gaming) | Médio | Sim | Agressivo |
 | [Prioridade de CPU para Aplicativos em Foco](#set-win32-priority-separation) | `set-win32-priority-separation` | Desempenho | Baixo | Sim | Recomendado, Agressivo |
 | [Mostrar Extensões de Arquivo](#show-file-extensions) | `show-file-extensions` | Aparência, Geral | Baixo | Sim | — |
 | [Mostrar Arquivos e Pastas Ocultos](#show-hidden-files) | `show-hidden-files` | Aparência, Geral | Baixo | Sim | — |
 | [Mostrar Segundos no Relógio da Barra de Tarefas](#show-seconds-in-taskbar-clock) | `show-seconds-in-taskbar-clock` | Aparência, Geral | Baixo | Sim | — |
-| [Plano de Energia Desempenho Máximo](#ultimate-performance-plan) | `ultimate-performance-plan` | Desempenho, Jogos (Gaming) | Baixo | Sim | — |
-| [Desativar WPBT (Bloatware da Placa-Mãe)](#wpbt) | `wpbt` | Privacidade | Baixo | Sim | — |
+| [Plano de Energia Desempenho Máximo](#ultimate-performance-plan) | `ultimate-performance-plan` | Desempenho, Jogos (Gaming) | Médio | Sim | — |
+| [Desativar WPBT (Bloatware da Placa-Mãe)](#wpbt) | `wpbt` | Privacidade | Médio | Sim | — |
 
 ---
 
@@ -320,6 +321,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 
 - **O que faz:** Cria um plano de energia próprio com todos os núcleos disponíveis, turbo liberado e economia do PCI Express desligada. Na tomada, a tela e o PC não entram em suspensão.
 - **Como funciona:** Configura planos e parâmetros avançados de energia via `powercfg`.
+- **Atenção:** Não use em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): impede o estacionamento de núcleos e pode baixar o FPS. Notebooks podem esquentar mais.
 
 [Voltar ao índice](#índice-dos-66-ajustes)
 
@@ -404,7 +406,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-core-isolation"></a>
 #### Desativar Isolamento de Núcleo (HVCI) (`disable-core-isolation`)
 
-**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Desativa a Integridade de Memória (HVCI). Pode render alguns quadros a mais em jogos limitados pelo processador, em troca de menos proteção contra drivers maliciosos.
 - **Detalhes:** A Integridade de Memória impede que drivers maliciosos rodem com acesso total ao sistema. Desativar pode render alguns quadros a mais em jogos limitados pelo processador, mas **deixa o PC menos protegido**. **Não use** se você joga **CS2 na FACEIT / GamersClub** ou **Valorant (Vanguard)**: essas plataformas podem exigir a HVCI ativa.
@@ -418,7 +420,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-defender-rtp"></a>
 #### Desativar Proteção em Tempo Real do Defender (`disable-defender-rtp`)
 
-**Categoria:** Desempenho, Geral · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho, Geral · **Risco:** Alto · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Desativa a verificação contínua em segundo plano do Microsoft Defender para liberar uso de disco e CPU.
 - **Detalhes:** **Quando usar:** Apenas temporariamente em máquinas com pouca RAM/CPU ou se já utilizar outro antivírus. **Quando NÃO usar:** No uso diário sem outro antivírus instalado. Para aplicar no Windows 10/11, desative primeiro a **Proteção contra Violações** em **Segurança do Windows -> Proteção contra vírus e ameaças -> Gerenciar configurações**.
@@ -469,7 +471,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-gamebar"></a>
 #### Desativar Xbox Game Bar (`disable-gamebar`)
 
-**Categoria:** Desempenho · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Remove a Xbox Game Bar e desliga a gravação de jogos em segundo plano.
 - **Detalhes:** Remove a Game Bar (Win + G) e a gravação em segundo plano. Se você usa outro programa para gravar, não fará falta. **Não use** em processadores Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): neles o Windows usa a Game Bar para reconhecer o jogo e colocá-lo nos núcleos com cache 3D. Os X3D de um chip só, como 5800X3D, 7800X3D e 9800X3D, não dependem disso.
@@ -483,7 +485,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-hibernation"></a>
 #### Desativar Hibernação do Sistema (`disable-hibernation`)
 
-**Categoria:** Desempenho, Geral · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho, Geral · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Desativa a hibernação e exclui o arquivo hiberfil.sys, liberando vários gigabytes de espaço no disco C:.
 - **Como funciona:** Configura planos e parâmetros avançados de energia via `powercfg`.
@@ -545,7 +547,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-memory-compression"></a>
 #### Desativar Compressão de Memória RAM (`disable-memory-compression`)
 
-**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Impede que a CPU gaste ciclos comprimindo páginas ociosas de RAM em segundo plano durante jogos.
 - **Detalhes:** **Quando usar:** Apenas em PCs com **16 GB de RAM ou mais**, evitando uso de CPU comprimindo RAM durante jogos como CS2. **Quando NÃO usar:** Em sistemas com **8 GB de RAM ou menos**, onde a compressão evita falta de memória. Requer reinicialização.
@@ -572,10 +574,11 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-mpo"></a>
 #### Desativar Multiplane Overlay (MPO) (`disable-mpo`)
 
-**Categoria:** Desempenho, Jogos (Gaming), GPU (Placa de Vídeo) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Recomendado, Agressivo · **Recomendado**
+**Categoria:** Desempenho, Jogos (Gaming), GPU (Placa de Vídeo) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Desativa o MPO do Windows. Só vale a pena se você tem piscadas, telas pretas ou travadinhas com placas NVIDIA ou AMD.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
+- **Atenção:** Só use se a tela pisca ou fica preta. Sem o MPO, jogos em janela ou tela cheia sem bordas podem perder o G-SYNC/FreeSync e ganhar latência.
 
 [Voltar ao índice](#índice-dos-66-ajustes)
 
@@ -584,7 +587,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-rdp-warnings"></a>
 #### Desativar Avisos de Segurança RDP (`disable-rdp-warnings`)
 
-**Categoria:** Geral, Privacidade · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Geral, Privacidade · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Oculta os avisos de segurança ao abrir arquivos de Área de Trabalho Remota (.rdp) não assinados.
 - **Detalhes:** Desativa os avisos de segurança da Microsoft para arquivos de Área de Trabalho Remota (.rdp). Arquivos RDP não assinados conectarão diretamente sem alerta de confirmação.
@@ -599,7 +602,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-recall"></a>
 #### Desativar Windows Recall (`disable-windows-recall`)
 
-**Categoria:** Privacidade · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Agressivo
+**Categoria:** Privacidade · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Agressivo
 
 - **O que faz:** Desativa a captura contínua de screenshots e análise de IA do recurso Recall no Windows 11.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
@@ -636,7 +639,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-sysmain"></a>
 #### Desativar SysMain (Superfetch) (`disable-sysmain`)
 
-**Categoria:** Desempenho, Sistema · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho, Sistema · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Para e desativa o serviço SysMain, que pré-carrega programas na memória. Reduz leituras em segundo plano no disco.
 - **Detalhes:** **Quando usar:** Somente se o Windows estiver em um **SSD ou NVMe** (evita leituras em segundo plano e economiza RAM). **Quando NÃO usar:** Se o Windows estiver em um **HD mecânico (HDD)**, onde o SysMain ajuda no carregamento de programas.
@@ -674,7 +677,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-teredo"></a>
 #### Desativar Túnel IPv6 Teredo (`disable-teredo`)
 
-**Categoria:** Rede, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Rede, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Desliga o tunelamento legado Teredo que pode adicionar latência de rede em alguns roteadores.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Ajusta parâmetros da pilha de rede TCP/IP ou do adaptador de rede.
@@ -713,7 +716,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="disable-xbox-services"></a>
 #### Desativar Serviços Xbox (`disable-xbox-services`)
 
-**Categoria:** Jogos (Gaming), Desempenho · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Jogos (Gaming), Desempenho · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Desativa os serviços em segundo plano do ecossistema Xbox sem desinstalar os aplicativos.
 - **Detalhes:** **Quando usar:** Recomendado para quem joga apenas na Steam, Epic ou Riot e quer economizar RAM desativando serviços Xbox em segundo plano. **Quando NÃO usar:** Não aplique se você utiliza **PC Game Pass**, **Xbox App** ou jogos multiplayer da Microsoft Store.
@@ -813,7 +816,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="enable-optimization-for-windowed-games"></a>
 #### Otimização para Jogos em Modo Janela (`enable-optimization-for-windowed-games`)
 
-**Categoria:** Geral, Desempenho, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Recomendado, Agressivo
+**Categoria:** Geral, Desempenho, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Recomendado, Agressivo
 
 - **O que faz:** Aplica o modelo moderno de apresentação DirectX para reduzir latência e habilitar Auto HDR em jogos em modo janela.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
@@ -867,6 +870,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Desativa o ULPS, liga o cache de shaders do driver, reduz a fila de quadros e aumenta o tempo limite de resposta da GPU em placas AMD Radeon.
 - **Detalhes:** Altera no registro as configurações do driver AMD Radeon: - desativa o ULPS, estado de baixo consumo que pode causar travadinhas; - liga o cache de shaders do driver; - reduz a fila de quadros para 1; - aumenta para 8 segundos o tempo que o Windows espera antes de reiniciar o driver.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
+- **Atenção:** A fila de quadros menor reduz a latência, mas pode baixar o FPS quando o processador é o limite.
 - **Uso:** Apenas para placas **AMD Radeon**.
 
 [Voltar ao índice](#índice-dos-66-ajustes)
@@ -887,11 +891,11 @@ Clique em qualquer item para ir direto até a explicação dele:
 ---
 
 <a id="optimize-input-lag"></a>
-#### Otimizar Input Lag (Mouse e Teclado) (`optimize-input-lag`)
+#### Desligar Atalhos que Interrompem o Jogo (`optimize-input-lag`)
 
 **Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Recomendado, Agressivo · **Recomendado**
 
-- **O que faz:** Desliga os atalhos de acessibilidade que interrompem o jogo (como apertar Shift 5 vezes) e reduz a fila de eventos do mouse e do teclado de 100 para 64.
+- **O que faz:** Desliga os atalhos de acessibilidade que interrompem o jogo como o aviso que aparece ao apertar Shift 5 vezes.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
 [Voltar ao índice](#índice-dos-66-ajustes)
@@ -901,7 +905,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="optimize-network-settings"></a>
 #### Otimizar Configurações de Rede (TCP/IP) (`optimize-network-settings`)
 
-**Categoria:** Rede, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Recomendado, Agressivo
+**Categoria:** Rede, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Recomendado, Agressivo
 
 - **O que faz:** Desliga o algoritmo de Nagle, a economia de energia da placa de rede e o limite de rede durante a reprodução de mídia, e ajusta opções do TCP. Ajuda mais em jogos que usam TCP.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Ajusta parâmetros da pilha de rede TCP/IP ou do adaptador de rede.
@@ -932,6 +936,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Aplica no driver NVIDIA um perfil global voltado a desempenho: energia no máximo, baixa latência, cache de shaders ilimitado e V-Sync desligado.
 - **Detalhes:** O AGB troca as configurações globais do driver NVIDIA por um perfil voltado a desempenho. Antes disso, ele guarda uma cópia das suas configurações atuais, e **Desfazer** traz essas configurações de volta. Perfis que você criou para jogos específicos não são alterados.
 - **Como funciona:** Aplica configurações de sistema diretamente via script PowerShell auditável.
+- **Atenção:** Desliga o V-Sync em todos os jogos. Se você usa G-SYNC junto com V-Sync, a imagem pode aparecer cortada: religue o V-Sync no painel da NVIDIA.
 - **Uso:** Apenas para placas **NVIDIA GeForce**.
 
 [Voltar ao índice](#índice-dos-66-ajustes)
@@ -979,7 +984,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="remove-gaming-apps"></a>
 #### Remover Aplicativos Xbox Integrados (`remove-gaming-apps`)
 
-**Categoria:** Desempenho, Privacidade · **Risco:** Baixo · **Reversível:** Não · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho, Privacidade · **Risco:** Médio · **Reversível:** Não · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Remove os aplicativos da Xbox Live e pacotes de jogos secundários pré-instalados pelo Windows.
 - **Detalhes:** **Não use** se você joga no **PC Game Pass** ou pelo **Xbox App**, nem em processadores Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D), que dependem da Game Bar para colocar o jogo nos núcleos certos. Este ajuste não tem botão de desfazer. Para reinstalar, procure por 'Xbox' e 'Xbox Game Bar' na Microsoft Store.
@@ -1006,7 +1011,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="remove-onedrive"></a>
 #### Remover Microsoft OneDrive (`remove-onedrive`)
 
-**Categoria:** Desempenho, Geral, Privacidade · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Desempenho, Geral, Privacidade · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Desinstala completamente o cliente Microsoft OneDrive e impede sua inicialização com o sistema.
 - **Detalhes:** **Quando usar:** Se você não usa sincronização do OneDrive e quer parar seus processos de inicialização. **Quando NÃO usar:** Se suas pastas Área de Trabalho ou Documentos estão sincronizadas exclusivamente no OneDrive. Os arquivos locais serão movidos para sua pasta de usuário. É possível reinstalar pelo site oficial da Microsoft.
@@ -1057,7 +1062,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="set-services-to-manual"></a>
 #### Configurar Serviços Desnecessários para Manual (`set-services-to-manual`)
 
-**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Agressivo · **Recomendado**
+**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Agressivo · **Recomendado**
 
 - **O que faz:** Muda dezenas de serviços do Windows para início manual, para que só rodem quando forem necessários. O ganho em PCs atuais costuma ser pequeno.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Altera o tipo de inicialização ou estado de Serviços do Windows.
@@ -1106,7 +1111,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="show-seconds-in-system-clock"></a>
 #### Mostrar Segundos no Relógio da Barra de Tarefas (`show-seconds-in-taskbar-clock`)
 
-**Categoria:** Aparência, Geral · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Aparência, Geral · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Exibe a contagem de segundos ao lado da hora no relógio da barra de tarefas do Windows.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
@@ -1118,10 +1123,11 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="ultimate-performance-plan"></a>
 #### Plano de Energia Desempenho Máximo (`ultimate-performance-plan`)
 
-**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual) · **Recomendado**
+**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual) · **Recomendado**
 
 - **O que faz:** Cria e ativa uma cópia do plano Desempenho Máximo do Windows. Na tomada, a tela e o PC não entram em suspensão, e o consumo parado aumenta.
 - **Como funciona:** Configura planos e parâmetros avançados de energia via `powercfg`.
+- **Atenção:** Não use em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): impede o estacionamento de núcleos e pode baixar o FPS. Notebooks podem esquentar mais.
 
 [Voltar ao índice](#índice-dos-66-ajustes)
 
@@ -1130,7 +1136,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 <a id="wpbt"></a>
 #### Desativar WPBT (Bloatware da Placa-Mãe) (`wpbt`)
 
-**Categoria:** Privacidade · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
+**Categoria:** Privacidade · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Opcional (Manual)
 
 - **O que faz:** Impede que softwares integrados na BIOS/UEFI de fabricantes sejam instalados automaticamente na inicialização.
 - **Detalhes:** A desativação do WPBT (Windows Platform Binary Table) impede que os fabricantes da sua placa-mãe instalem softwares e utilitários automaticamente na inicialização do Windows. Deseja confirmar?

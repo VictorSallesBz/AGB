@@ -1,13 +1,11 @@
 {
   "title": "AGB Ultimate Gaming Power Plan",
   "name": "agb-power-plan",
+  "warning": "Do not use on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D): it stops core parking and can lower FPS. Laptops may run hotter.",
   "risk": "safe",
   "description": "Creates its own power plan with every core available, turbo allowed and PCI Express power saving off. While plugged in, the screen and PC never sleep.",
   "deepDescription": "Copies the best plan available on the PC and names it AGB Gaming, so your own plans are not modified. Core parking is turned off (minimum cores 100%), the clock ranges from 5% while idle to 100%, and PCI Express link power management is off. Undoing it returns to the plan you were using.",
   "recommended": true,
   "top": true,
-  "category": [
-    "Performance",
-    "Gaming"
-  ]
+  "category": ["Performance", "Gaming"]
 }

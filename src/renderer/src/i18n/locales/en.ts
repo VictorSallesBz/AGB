@@ -380,6 +380,8 @@ export const en: LocaleData = {
         "Turns off ULPS, enables the driver's shader cache, shortens the frame queue and raises the GPU response timeout on AMD Radeon cards.",
       modal:
         "Changes these AMD Radeon driver settings in the registry:\n- turns off ULPS, a low-power state that can cause stutters;\n- turns on the driver's shader cache;\n- shortens the frame queue to 1;\n- raises to 8 seconds the time Windows waits before restarting the driver.",
+      warning:
+        "The shorter frame queue lowers latency, but can reduce FPS when the processor is the limit.",
     },
     "optimize-discord": {
       title: "Optimize Discord Performance",
@@ -406,6 +408,8 @@ export const en: LocaleData = {
         "Applies a performance-oriented global profile to the NVIDIA driver: maximum power, low latency, unlimited shader cache and V-Sync off.",
       modal:
         "AGB replaces the NVIDIA driver's global settings with a performance-oriented profile.\n\nIt saves a copy of your current settings first, and **Undo** brings them back. Profiles you created for specific games are not changed.",
+      warning:
+        "Turns V-Sync off for all games. If you use G-SYNC together with V-Sync, tearing may appear: turn V-Sync back on in the NVIDIA panel.",
     },
     "optimize-visual-effects": {
       title: "Optimize Visual Effects",
@@ -460,16 +464,20 @@ export const en: LocaleData = {
       title: "AGB Ultimate Gaming Power Plan",
       description:
         "Creates its own power plan with every core available, turbo allowed and PCI Express power saving off. While plugged in, the screen and PC never sleep.",
+      warning:
+        "Do not use on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D): it stops core parking and can lower FPS. Laptops may run hotter.",
     },
     "optimize-input-lag": {
-      title: "Optimize Input Lag (Mouse & Keyboard)",
+      title: "Turn Off Shortcuts That Interrupt Games",
       description:
-        "Turns off accessibility shortcuts that interrupt games (such as pressing Shift 5 times) and shortens the mouse and keyboard event queue from 100 to 64.",
+        "Turns off accessibility shortcuts that interrupt games, such as the prompt shown after pressing Shift 5 times.",
     },
     "ultimate-performance-plan": {
       title: "Ultimate Performance Power Plan",
       description:
         "Creates and activates a copy of the Windows Ultimate Performance plan. While plugged in, the screen and PC never sleep, and idle power use goes up.",
+      warning:
+        "Do not use on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D): it stops core parking and can lower FPS. Laptops may run hotter.",
     },
     wpbt: {
       title: "Disable WPBT (Motherboard Bloatware)",
@@ -483,6 +491,8 @@ export const en: LocaleData = {
       title: "Disable Multiplane Overlay (MPO)",
       description:
         "Turns off Windows MPO. Only worth it if you see flickering, black screens or stutters on NVIDIA or AMD GPUs.",
+      warning:
+        "Only use it if you see flickering or black screens. Without MPO, windowed and borderless games may lose G-SYNC/FreeSync and get more latency.",
     },
     "disable-usb-selective-suspend": {
       title: "Disable USB Selective Suspend",

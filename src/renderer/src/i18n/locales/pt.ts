@@ -417,6 +417,8 @@ export const pt: LocaleData = {
         "Desativa o ULPS, liga o cache de shaders do driver, reduz a fila de quadros e aumenta o tempo limite de resposta da GPU em placas AMD Radeon.",
       modal:
         "Altera no registro as configurações do driver AMD Radeon:\n- desativa o ULPS, estado de baixo consumo que pode causar travadinhas;\n- liga o cache de shaders do driver;\n- reduz a fila de quadros para 1;\n- aumenta para 8 segundos o tempo que o Windows espera antes de reiniciar o driver.",
+      warning:
+        "A fila de quadros menor reduz a latência, mas pode baixar o FPS quando o processador é o limite.",
     },
     "optimize-discord": {
       title: "Otimizar Desempenho do Discord",
@@ -426,9 +428,9 @@ export const pt: LocaleData = {
         "O Discord será **fechado** e, em seguida, o AGB:\n- desliga a aceleração de hardware, para o Discord não disputar a placa de vídeo com o jogo (o Discord passa a usar um pouco mais de processador);\n- desliga a abertura junto com o Windows;\n- liga a opção de minimizar para a bandeja;\n- limpa caches, relatórios de erro e logs.\n\nO overlay do jogo não é alterado: desligue-o nas configurações do Discord, se quiser. Desfazer o ajuste traz de volta suas configurações.",
     },
     "optimize-input-lag": {
-      title: "Otimizar Input Lag (Mouse e Teclado)",
+      title: "Desligar Atalhos que Interrompem o Jogo",
       description:
-        "Desliga os atalhos de acessibilidade que interrompem o jogo (como apertar Shift 5 vezes) e reduz a fila de eventos do mouse e do teclado de 100 para 64.",
+        "Desliga os atalhos de acessibilidade que interrompem o jogo, como o aviso que aparece ao apertar Shift 5 vezes.",
     },
     "optimize-network-settings": {
       title: "Otimizar Configurações de Rede (TCP/IP)",
@@ -448,6 +450,8 @@ export const pt: LocaleData = {
         "Aplica no driver NVIDIA um perfil global voltado a desempenho: energia no máximo, baixa latência, cache de shaders ilimitado e V-Sync desligado.",
       modal:
         "O AGB troca as configurações globais do driver NVIDIA por um perfil voltado a desempenho.\n\nAntes disso, ele guarda uma cópia das suas configurações atuais, e **Desfazer** traz essas configurações de volta. Perfis que você criou para jogos específicos não são alterados.",
+      warning:
+        "Desliga o V-Sync em todos os jogos. Se você usa G-SYNC junto com V-Sync, a imagem pode aparecer cortada: religue o V-Sync no painel da NVIDIA.",
     },
     "optimize-visual-effects": {
       title: "Otimizar Efeitos Visuais do Windows",
@@ -510,11 +514,15 @@ export const pt: LocaleData = {
       title: "Plano de Energia Gamer AGB",
       description:
         "Cria um plano de energia próprio com todos os núcleos disponíveis, turbo liberado e economia do PCI Express desligada. Na tomada, a tela e o PC não entram em suspensão.",
+      warning:
+        "Não use em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): impede o estacionamento de núcleos e pode baixar o FPS. Notebooks podem esquentar mais.",
     },
     "ultimate-performance-plan": {
       title: "Plano de Energia Desempenho Máximo",
       description:
         "Cria e ativa uma cópia do plano Desempenho Máximo do Windows. Na tomada, a tela e o PC não entram em suspensão, e o consumo parado aumenta.",
+      warning:
+        "Não use em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): impede o estacionamento de núcleos e pode baixar o FPS. Notebooks podem esquentar mais.",
     },
     wpbt: {
       title: "Desativar WPBT (Bloatware da Placa-Mãe)",
@@ -528,6 +536,8 @@ export const pt: LocaleData = {
       title: "Desativar Multiplane Overlay (MPO)",
       description:
         "Desativa o MPO do Windows. Só vale a pena se você tem piscadas, telas pretas ou travadinhas com placas NVIDIA ou AMD.",
+      warning:
+        "Só use se a tela pisca ou fica preta. Sem o MPO, jogos em janela ou tela cheia sem bordas podem perder o G-SYNC/FreeSync e ganhar latência.",
     },
     "disable-usb-selective-suspend": {
       title: "Desativar Suspensão Seletiva de USB",

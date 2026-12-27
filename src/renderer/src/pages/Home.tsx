@@ -43,6 +43,7 @@ import {
   getFilteredProfileTweaks,
   isProfileFullyActive,
 } from "@/lib/profileUtils"
+import { tweakCaution } from "@/lib/tweakCautions"
 
 const PROFILES = [
   {
@@ -77,9 +78,9 @@ const PROFILES = [
     badgePt: "Recomendado (CS2)",
     badgeEn: "Recommended (CS2)",
     descPt:
-      "O melhor equilíbrio para jogos competitivos: sem MPO, sem suspensão USB, rede limpa, NTFS, boot limpo e plano gamer.",
+      "O melhor equilíbrio para jogos competitivos: sem suspensão USB, rede limpa, NTFS, boot limpo e plano gamer.",
     descEn:
-      "Best balance for competitive gaming: MPO off, USB suspend off, clean network, NTFS, Fast Startup off, and gamer power plan.",
+      "Best balance for competitive gaming: USB suspend off, clean network, NTFS, Fast Startup off, and gamer power plan.",
     icon: Zap,
     badgeClass: "bg-agb-primary/20 text-agb-primary border-agb-primary/30",
     btnClass: "bg-agb-primary hover:bg-agb-primary/90 text-white",
@@ -96,7 +97,6 @@ const PROFILES = [
       "agb-power-plan",
       "optimize-network-settings",
       "optimize-input-lag",
-      "disable-mpo",
       "disable-usb-selective-suspend",
       "disable-fast-startup",
       "optimize-ntfs",
@@ -130,7 +130,6 @@ const PROFILES = [
       "agb-power-plan",
       "optimize-network-settings",
       "optimize-input-lag",
-      "disable-mpo",
       "disable-usb-selective-suspend",
       "disable-fast-startup",
       "optimize-ntfs",
@@ -296,8 +295,8 @@ function Home(): React.ReactElement {
 
   const reviewProfile = (profile: (typeof PROFILES)[0]): void => {
     setSelectedProfileModal(null)
-    setPlan(
-      planFor(
+    setPlan({
+      ...planFor(
         language === "pt" ? profile.titlePt : profile.titleEn,
         getFilteredProfileTweaks(profile.tweaks, systemInfo),
         activeTweaks,
@@ -305,7 +304,8 @@ function Home(): React.ReactElement {
         tweakInfo,
         ALL_PROFILE_TWEAKS,
       ),
-    )
+      skipped: profile.tweaks.filter((name) => tweakCaution(name, systemInfo, language)?.skip),
+    })
   }
 
   const formatGb = (bytes?: number): string => `${((bytes ?? 0) / 1024 ** 3).toFixed(1)} GB`
@@ -911,6 +911,7 @@ function Home(): React.ReactElement {
                       const translatedTitle = translateTweakTitle(tweakName, defaultTitle, language)
                       const translatedDesc = translateTweakDesc(tweakName, defaultDesc, language)
                       const isActive = activeTweaks.includes(tweakName)
+                      const caution = tweakCaution(tweakName, systemInfo, language)
 
                       return (
                         <div
@@ -945,7 +946,13 @@ function Home(): React.ReactElement {
                                   {translatedDesc}
                                 </p>
                               )}
-                              {tweakMeta?.warning && (
+                              {caution && (
+                                <p className="text-[11px] font-medium text-amber-400 mt-1 flex items-start gap-1">
+                                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                  <span>{caution.message}</span>
+                                </p>
+                              )}
+                              {tweakMeta?.warning && !caution && (
                                 <p className="text-[11px] text-amber-400 mt-1 flex items-start gap-1">
                                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                                   <span>

@@ -5,6 +5,8 @@ export interface TweakPlan {
   title: string
   apply: string[]
   revert: string[]
+  /** Left out on this computer. */
+  skipped?: string[]
 }
 
 export interface TweakOutcome {

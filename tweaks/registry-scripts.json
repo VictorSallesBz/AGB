@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27T17:31:23.476Z",
+  "version": "2026-12-27T18:34:22.418Z",
   "tweaks": [
     {
       "id": "24-hour-clock",
@@ -368,7 +368,7 @@
         "Gaming",
         "GPU"
       ],
-      "recommended": true,
+      "recommended": false,
       "reversible": true,
       "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-mpo",
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-mpo/meta.json",
@@ -797,8 +797,8 @@
     },
     {
       "id": "optimize-input-lag",
-      "title": "Optimize Input Lag (Mouse & Keyboard)",
-      "description": "Turns off accessibility shortcuts that interrupt games (such as pressing Shift 5 times) and shortens the mouse and keyboard event queue from 100 to 64.",
+      "title": "Turn Off Shortcuts That Interrupt Games",
+      "description": "Turns off accessibility shortcuts that interrupt games, such as the prompt shown after pressing Shift 5 times.",
       "category": [
         "Performance",
         "Gaming"
@@ -808,8 +808,8 @@
       "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#optimize-input-lag",
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/optimize-input-lag/meta.json",
       "scripts": {
-        "apply": "# Mouse and keyboard driver queue: 64 events (Windows uses 100), safe for 1000-8000 Hz mice\nforeach ($driver in \"mouclass\", \"kbdclass\") {\n    $path = \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\$driver\\Parameters\"\n    if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }\n    Set-ItemProperty -Path $path -Name \"DataQueueSize\" -Value 64 -Type DWord\n}\n\n# Turn off the shortcuts of StickyKeys, FilterKeys and ToggleKeys (e.g. pressing Shift 5 times)\n$accessibility = \"HKCU:\\Control Panel\\Accessibility\"\n$flags = @{ \"StickyKeys\" = \"506\"; \"Keyboard Response\" = \"122\"; \"ToggleKeys\" = \"58\" }\nforeach ($name in $flags.Keys) {\n    if (-not (Test-Path \"$accessibility\\$name\")) { New-Item -Path \"$accessibility\\$name\" -Force | Out-Null }\n    Set-ItemProperty -Path \"$accessibility\\$name\" -Name \"Flags\" -Value $flags[$name] -Type String\n}\n",
-        "unapply": "foreach ($driver in \"mouclass\", \"kbdclass\") {\n    Set-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\$driver\\Parameters\" -Name \"DataQueueSize\" -Value 100 -Type DWord\n}\n$accessibility = \"HKCU:\\Control Panel\\Accessibility\"\nSet-ItemProperty -Path \"$accessibility\\StickyKeys\" -Name \"Flags\" -Value \"510\" -Type String\nSet-ItemProperty -Path \"$accessibility\\Keyboard Response\" -Name \"Flags\" -Value \"126\" -Type String\nSet-ItemProperty -Path \"$accessibility\\ToggleKeys\" -Name \"Flags\" -Value \"62\" -Type String\n"
+        "apply": "\n# Turn off the shortcuts of StickyKeys, FilterKeys and ToggleKeys (e.g. pressing Shift 5 times)\n$accessibility = \"HKCU:\\Control Panel\\Accessibility\"\n$flags = @{ \"StickyKeys\" = \"506\"; \"Keyboard Response\" = \"122\"; \"ToggleKeys\" = \"58\" }\nforeach ($name in $flags.Keys) {\n    if (-not (Test-Path \"$accessibility\\$name\")) { New-Item -Path \"$accessibility\\$name\" -Force | Out-Null }\n    Set-ItemProperty -Path \"$accessibility\\$name\" -Name \"Flags\" -Value $flags[$name] -Type String\n}\n",
+        "unapply": "# AGB 1.0.0 wrote this value, which Windows does not read\nforeach ($driver in \"mouclass\", \"kbdclass\") {\n    Remove-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\$driver\\Parameters\" -Name \"DataQueueSize\" -ErrorAction SilentlyContinue\n}\n$accessibility = \"HKCU:\\Control Panel\\Accessibility\"\nSet-ItemProperty -Path \"$accessibility\\StickyKeys\" -Name \"Flags\" -Value \"510\" -Type String\nSet-ItemProperty -Path \"$accessibility\\Keyboard Response\" -Name \"Flags\" -Value \"126\" -Type String\nSet-ItemProperty -Path \"$accessibility\\ToggleKeys\" -Name \"Flags\" -Value \"62\" -Type String\n"
       }
     },
     {

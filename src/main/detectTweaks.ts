@@ -153,9 +153,10 @@ $resp = Get-RegVal 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Mult
 $results['optimize-network-settings'] = (($net -eq -1 -or $net -eq 4294967295) -and ($resp -ne $null -and $resp -le 10))
 
 # optimize-input-lag
-$mouQueue = Get-RegVal 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\mouclass\\Parameters' 'DataQueueSize'
-$kbdQueue = Get-RegVal 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\kbdclass\\Parameters' 'DataQueueSize'
-$results['optimize-input-lag'] = ($mouQueue -gt 0 -and $mouQueue -le 64 -and $kbdQueue -gt 0 -and $kbdQueue -le 64)
+$sticky = Get-RegVal 'HKCU:\\Control Panel\\Accessibility\\StickyKeys' 'Flags'
+$filter = Get-RegVal 'HKCU:\\Control Panel\\Accessibility\\Keyboard Response' 'Flags'
+$toggle = Get-RegVal 'HKCU:\\Control Panel\\Accessibility\\ToggleKeys' 'Flags'
+$results['optimize-input-lag'] = ($sticky -eq '506' -and $filter -eq '122' -and $toggle -eq '58')
 
 # optimize-amd-settings
 try {

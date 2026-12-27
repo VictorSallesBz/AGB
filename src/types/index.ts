@@ -17,6 +17,8 @@ export interface SystemInfo {
   isAmd?: boolean
   integrated_gpu?: string
   hasIntegratedGPU?: boolean
+  is_laptop?: boolean
+  system_drive_hdd?: boolean
   memory_total?: number
   memory_type?: string
   memory_clock?: number

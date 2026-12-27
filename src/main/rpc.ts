@@ -1,10 +1,6 @@
-import { ipcMain } from "electron"
 import { Client, PresenceBuilder, ActivityType } from "discord-rpc-new"
 import jsonData from "../../package.json"
 import log from "electron-log"
-import Store from "electron-store"
-
-const store = new Store()
 
 const clientId = process.env.AGB_DISCORD_CLIENT_ID || ""
 let rpcClient: Client | null = null
@@ -99,37 +95,6 @@ async function stopDiscordRPC(): Promise<boolean> {
 
   log.log("(rpc) Discord RPC disconnected")
   return true
-}
-
-export const setupRpcHandlers = (): void => {
-  ipcMain.handle("start-discord-rpc", () => {
-    return startDiscordRPC()
-  })
-
-  ipcMain.handle("stop-discord-rpc", () => {
-    return stopDiscordRPC()
-  })
-
-  ipcMain.handle("rpc-enabled:get", () => {
-    return store.get("rpcEnabled") === true
-  })
-
-  ipcMain.handle("rpc-enabled:set", (_event, value: boolean) => {
-    store.set("rpcEnabled", value)
-    if (value) {
-      startDiscordRPC()
-    } else {
-      stopDiscordRPC()
-    }
-    return value
-  })
-}
-
-export const cleanupRpcHandlers = (): void => {
-  ipcMain.removeHandler("start-discord-rpc")
-  ipcMain.removeHandler("stop-discord-rpc")
-  ipcMain.removeHandler("rpc-enabled:get")
-  ipcMain.removeHandler("rpc-enabled:set")
 }
 
 export { startDiscordRPC, stopDiscordRPC }

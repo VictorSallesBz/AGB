@@ -1,5 +1,8 @@
 import { app, ipcMain, BrowserWindow } from "electron"
 import { autoUpdater, UpdateInfo } from "electron-updater"
+import log from "electron-log"
+
+console.error = log.error
 
 export function initAutoUpdater(getMainWindow: () => BrowserWindow | null): void {
   autoUpdater.setFeedURL({
@@ -19,15 +22,9 @@ export function initAutoUpdater(getMainWindow: () => BrowserWindow | null): void
     })
   })
 
-  autoUpdater.on("update-not-available", () => {
-    const win = getMainWindow()
-    win?.webContents.send("updater:not-available", { currentVersion: app.getVersion() })
-  })
-
-  autoUpdater.on("error", (err: Error) => {
-    const win = getMainWindow()
-    win?.webContents.send("updater:error", { message: String(err) })
-  })
+  // Without a listener, a failed check would be an unhandled "error" event. Failures reach the UI
+  // through the answer of the call that caused them.
+  autoUpdater.on("error", (err: Error) => console.error("Updater error:", err))
 
   autoUpdater.on("download-progress", (progress: any) => {
     const win = getMainWindow()
@@ -44,12 +41,12 @@ export function initAutoUpdater(getMainWindow: () => BrowserWindow | null): void
     win?.webContents.send("updater:downloaded", { version: info.version })
   })
 
-  ipcMain.handle("updater:get-version", () => app.getVersion())
-
   ipcMain.handle("updater:check", async () => {
     try {
       const result = await autoUpdater.checkForUpdates()
-      return { ok: true, updateInfo: result?.updateInfo ?? null }
+      // updateInfo is filled in even when the published version is the one already installed.
+      const updateInfo = result?.isUpdateAvailable ? result.updateInfo : null
+      return { ok: true, updateInfo }
     } catch (error: any) {
       return { ok: false, error: String(error) }
     }
@@ -74,8 +71,8 @@ export function initAutoUpdater(getMainWindow: () => BrowserWindow | null): void
   })
 }
 
-export async function triggerAutoUpdateCheck(): Promise<void> {
-  try {
-    await autoUpdater.checkForUpdates()
-  } catch {}
+/** Silent check at startup: only an available update is announced. */
+export async function checkForUpdatesQuietly(): Promise<void> {
+  if (!app.isPackaged) return
+  await autoUpdater.checkForUpdates().catch(() => null)
 }

@@ -1,65 +1,28 @@
-import { exec } from "child_process"
 import { ipcMain, IpcMainInvokeEvent } from "electron"
 import fs from "fs"
+import path from "path"
 import log from "electron-log"
+import { executePowerShell, psQuote } from "@main/powershell"
 import { getAdminStatus } from "./system"
 
 console.log = log.log
 console.error = log.error
 console.warn = log.warn
 
-function runPowerShell(cmd: string): Promise<string> {
-  const utf8Cmd = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8; ${cmd}`
-  return new Promise((resolve, reject) => {
-    exec(
-      `powershell -NoProfile -ExecutionPolicy Bypass -Command "${utf8Cmd}"`,
-      { windowsHide: true },
-      (err, stdout, stderr) => {
-        if (err) return reject(stderr || err.message)
-        resolve(stdout)
-      },
-    )
-  })
-}
-
-function runPowerShellEncoded(script: string): Promise<string> {
-  const utf8Script = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8;\n${script}`
-  const base64 = Buffer.from(utf8Script, "utf16le").toString("base64")
-  return new Promise((resolve, reject) => {
-    exec(
-      `powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${base64}`,
-      { windowsHide: true },
-      (err, stdout, stderr) => {
-        if (err) return reject(stderr || err.message)
-        resolve(stdout)
-      },
-    )
-  })
-}
-
-async function changeRestorePointCooldown(): Promise<void> {
-  try {
-    await runPowerShell(
-      "New-ItemProperty -Path 'HKLM:\\Software\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore' -Name 'SystemRestorePointCreationFrequency' -Value 0 -PropertyType DWord -Force",
-    )
-  } catch {
-    // Non-fatal if unprivileged
-  }
-}
-
 function sanitizeRestorePointName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9 _-]/g, "")
+  return name
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .trim()
+    .slice(0, 100)
 }
 
 function getTimestamp(): string {
   const date = new Date()
-  const yyyy = date.getFullYear()
-  const mm = String(date.getMonth() + 1).padStart(2, "0")
-  const dd = String(date.getDate()).padStart(2, "0")
-  const hh = String(date.getHours()).padStart(2, "0")
-  const mi = String(date.getMinutes()).padStart(2, "0")
-  const ss = String(date.getSeconds()).padStart(2, "0")
-  return `${yyyy}-${mm}-${dd}_${hh}-${mi}-${ss}`
+  const two = (value: number): string => String(value).padStart(2, "0")
+  return (
+    `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}` +
+    `_${two(date.getHours())}-${two(date.getMinutes())}-${two(date.getSeconds())}`
+  )
 }
 
 interface BackupResult {
@@ -68,132 +31,132 @@ interface BackupResult {
   message?: string
   error?: string
   points?: any[]
+  deleted?: number
   isAdmin?: boolean
 }
 
-export const setupBackupHandlers = (): void => {
-  const handleCreateAgbRestorePoint = async (): Promise<BackupResult> => {
-    const label = `AGBBackup-${getTimestamp()}`
-    try {
-      await changeRestorePointCooldown()
-      await runPowerShell(`try { Enable-ComputerRestore -Drive 'C:\\' } catch {}; Checkpoint-Computer -Description '${label}'`)
-      return { success: true, label }
-    } catch (error: any) {
-      console.error("Error creating restore point:", error)
-      return { success: false, error: error.message }
+/**
+ * Windows ignores Checkpoint-Computer when another point was created in the last 24 hours. The
+ * limit is lifted only while this runs, and the point is looked up afterwards to be sure it exists.
+ */
+const createScript = (label: string): string => `
+$ErrorActionPreference = 'Stop'
+$label = ${psQuote(label)}
+$key = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore'
+$name = 'SystemRestorePointCreationFrequency'
+$previous = (Get-ItemProperty -Path $key -Name $name -ErrorAction SilentlyContinue).$name
+Enable-ComputerRestore -Drive "$env:SystemDrive\\"
+try {
+  New-ItemProperty -Path $key -Name $name -Value 0 -PropertyType DWord -Force | Out-Null
+  Checkpoint-Computer -Description $label -RestorePointType MODIFY_SETTINGS
+} finally {
+  if ($null -eq $previous) {
+    Remove-ItemProperty -Path $key -Name $name -ErrorAction SilentlyContinue
+  } else {
+    Set-ItemProperty -Path $key -Name $name -Value $previous
+  }
+}
+if (-not (Get-ComputerRestorePoint | Where-Object { $_.Description -eq $label })) {
+  throw 'Windows did not create the restore point.'
+}
+`
+
+async function createRestorePoint(label: string): Promise<BackupResult> {
+  const result = await executePowerShell({
+    script: createScript(label),
+    name: "create-restore-point",
+    strict: true,
+  })
+  return result.success ? { success: true, label } : { success: false, error: result.error }
+}
+
+/** Removes only restore points. Other shadow copies (backup programs, File History) stay. */
+const deleteScript = `
+$ErrorActionPreference = 'Stop'
+Add-Type -Namespace AGB -Name SystemRestore -MemberDefinition '[DllImport("srclient.dll")] public static extern int SRRemoveRestorePoint(int index);'
+$deleted = 0
+foreach ($point in @(Get-ComputerRestorePoint)) {
+  $code = [AGB.SystemRestore]::SRRemoveRestorePoint([int]$point.SequenceNumber)
+  if ($code -ne 0) { throw "Could not delete restore point '$($point.Description)' (error $code)." }
+  $deleted++
+}
+$deleted
+`
+
+const listScript = `
+try {
+  $points = @(Get-ComputerRestorePoint -ErrorAction Stop | Select-Object SequenceNumber, Description, CreationTime, EventType, RestorePointType)
+  ConvertTo-Json -InputObject @{ points = $points } -Compress -Depth 4
+} catch {
+  ConvertTo-Json -InputObject @{ points = @(); error = $_.Exception.Message } -Compress
+}
+`
+
+async function listRestorePoints(): Promise<BackupResult> {
+  const [isAdmin, result] = await Promise.all([
+    getAdminStatus().catch(() => false),
+    executePowerShell({ script: listScript, name: "get-restore-points" }),
+  ])
+  try {
+    const data = JSON.parse((result.output ?? "").trim())
+    return { success: !data.error, points: [data.points ?? []].flat(), isAdmin, error: data.error }
+  } catch {
+    return {
+      success: false,
+      points: [],
+      isAdmin,
+      error: result.error ?? "Could not read restore points",
     }
   }
+}
 
-  ipcMain.handle("create-agb-restore-point", handleCreateAgbRestorePoint)
-
-  ipcMain.handle(
-    "create-restore-point",
-    async (_event: IpcMainInvokeEvent, name?: string): Promise<BackupResult> => {
-      try {
-        const safeName = name ? sanitizeRestorePointName(name) : ""
-        const label = safeName ? `${safeName}-${getTimestamp()}` : `ManualRestore-${getTimestamp()}`
-
-        await changeRestorePointCooldown()
-        await runPowerShell(`try { Enable-ComputerRestore -Drive 'C:\\' } catch {}; Checkpoint-Computer -Description '${label}'`)
-        return { success: true, label }
-      } catch (error: any) {
-        console.error("Error creating custom restore point:", error)
-        return { success: false, error: error.message }
-      }
-    },
+export const setupBackupHandlers = (): void => {
+  ipcMain.handle("create-agb-restore-point", () =>
+    createRestorePoint(`AGBBackup-${getTimestamp()}`),
   )
 
-  ipcMain.handle(
-    "delete-all-restore-points",
-    async (_event: IpcMainInvokeEvent, _sequenceNumber?: number): Promise<BackupResult> => {
-      try {
-        await runPowerShell(`vssadmin delete shadows /all /quiet`)
-        await changeRestorePointCooldown()
-        return { success: true }
-      } catch (error: any) {
-        console.error("Error deleting all restore points:", error)
-        return { success: false, error: error.message }
-      }
-    },
-  )
-
-  ipcMain.handle("get-restore-points", async (): Promise<BackupResult> => {
-    try {
-      const sysAdmin = await getAdminStatus().catch(() => false)
-      const script = `
-        $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-        try {
-          $points = Get-ComputerRestorePoint -ErrorAction Stop | Select-Object SequenceNumber, Description, CreationTime, EventType, RestorePointType
-          if ($points) {
-            $arr = if ($points -is [array]) { $points } else { @($points) }
-            @{ points = $arr; isAdmin = $isAdmin } | ConvertTo-Json -Compress
-          } else {
-            @{ points = @(); isAdmin = $isAdmin } | ConvertTo-Json -Compress
-          }
-        } catch {
-          @{ points = @(); isAdmin = $isAdmin; error = $_.Exception.Message } | ConvertTo-Json -Compress
-        }
-      `
-      const output = await runPowerShellEncoded(script)
-
-      let data: any = {}
-      try {
-        data = JSON.parse(output.trim())
-      } catch {
-        data = { points: [], isAdmin: sysAdmin }
-      }
-
-      const effectiveAdmin = sysAdmin || data.isAdmin === true
-      const points = Array.isArray(data.points) ? data.points : (data.points ? [data.points] : [])
-      return { success: true, points, isAdmin: effectiveAdmin, error: data.error }
-    } catch (error: any) {
-      console.error("Error getting restore points:", error)
-      const sysAdmin = await getAdminStatus().catch(() => false)
-      return { success: true, points: [], isAdmin: sysAdmin, error: error.message }
-    }
+  ipcMain.handle("create-restore-point", (_event: IpcMainInvokeEvent, name?: unknown) => {
+    const safeName = typeof name === "string" ? sanitizeRestorePointName(name) : ""
+    return createRestorePoint(`${safeName || "ManualRestore"}-${getTimestamp()}`)
   })
+
+  ipcMain.handle("delete-all-restore-points", async (): Promise<BackupResult> => {
+    const result = await executePowerShell({
+      script: deleteScript,
+      name: "delete-restore-points",
+      strict: true,
+    })
+    if (!result.success) return { success: false, error: result.error }
+    return { success: true, deleted: parseInt(result.output?.trim() ?? "0", 10) || 0 }
+  })
+
+  ipcMain.handle("get-restore-points", listRestorePoints)
 
   ipcMain.handle(
     "restore-restore-point",
-    async (_event: IpcMainInvokeEvent, sequenceNumber: number): Promise<BackupResult> => {
-      try {
-        await runPowerShell(`Restore-Computer -RestorePoint ${sequenceNumber}`)
-        await changeRestorePointCooldown()
-        return { success: true }
-      } catch (error: any) {
-        console.error(error)
-        return { success: false, error: error.message }
+    async (_event: IpcMainInvokeEvent, sequenceNumber: unknown): Promise<BackupResult> => {
+      if (!Number.isInteger(sequenceNumber) || (sequenceNumber as number) < 0) {
+        return { success: false, error: "Invalid restore point" }
       }
+      const result = await executePowerShell({
+        script: `Restore-Computer -RestorePoint ${sequenceNumber} -Confirm:$false -ErrorAction Stop`,
+        name: "restore-computer",
+        strict: true,
+      })
+      return { success: result.success, error: result.error }
     },
   )
 
-  const handleDeleteOldBackups = async (): Promise<BackupResult> => {
-    return new Promise((resolve) => {
-      const folders = [`C:\\AGB`]
-      let deletedAny = false
-      for (const folder of folders) {
-        if (fs.existsSync(folder)) {
-          try {
-            fs.rmSync(folder, { recursive: true, force: true })
-            deletedAny = true
-          } catch (err) {
-            console.error(`Error deleting ${folder}:`, err)
-          }
-        }
-      }
-      resolve({ success: true, message: deletedAny ? "Backups deleted" : "No legacy folder existed" })
-    })
-  }
-
-  ipcMain.handle("delete-old-agb-backups", handleDeleteOldBackups)
+  ipcMain.handle("delete-old-agb-backups", async (): Promise<BackupResult> => {
+    const folder = path.join(`${process.env.SystemDrive || "C:"}\\`, "AGB")
+    if (!fs.existsSync(folder)) return { success: true, deleted: 0 }
+    try {
+      await fs.promises.rm(folder, { recursive: true, force: true })
+      return { success: true, deleted: 1 }
+    } catch (error: any) {
+      console.error(`Error deleting ${folder}:`, error)
+      return { success: false, error: error.message }
+    }
+  })
   console.log("[AGB main/backup.ts]: Backup handlers setup complete")
-}
-
-export const cleanupBackupHandlers = (): void => {
-  ipcMain.removeHandler("create-agb-restore-point")
-  ipcMain.removeHandler("create-restore-point")
-  ipcMain.removeHandler("delete-all-restore-points")
-  ipcMain.removeHandler("get-restore-points")
-  ipcMain.removeHandler("restore-restore-point")
-  ipcMain.removeHandler("delete-old-agb-backups")
 }

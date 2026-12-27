@@ -140,7 +140,8 @@ $results['enable-optimization-for-windowed-games'] = [bool]($winGames -and ($win
 # hide-taskview-and-widgets
 $tv = Get-RegVal 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' 'ShowTaskViewButton'
 $da = Get-RegVal 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' 'TaskbarDa'
-$results['hide-taskview-and-widgets'] = ($tv -eq 0 -and $da -eq 0)
+$webExperience = Get-AppxPackage *WebExperience* -ErrorAction SilentlyContinue
+$results['hide-taskview-and-widgets'] = ($tv -eq 0 -and ($da -eq 0 -or -not $webExperience))
 
 # menu-show-delay-zero
 $menu = Get-RegVal 'HKCU:\\Control Panel\\Desktop' 'MenuShowDelay'
@@ -230,10 +231,12 @@ $results['show-seconds-in-taskbar-clock'] = $secActive
 # agb-power-plan & ultimate-performance-plan
 try {
     $plan = powercfg -getactivescheme
-    $isPerf = [bool]($plan -match 'High performance|Alto desempenho|Ultimate Performance|Desempenho M.ximo|8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c|e9a42b02-d5df-448d-aa00-03f14749eb61')
-    $isUltimate = [bool]($plan -match 'Ultimate Performance|Desempenho M.ximo|M.ximo rendimiento|e9a42b02-d5df-448d-aa00-03f14749eb61')
-    $results['agb-power-plan'] = $isPerf
-    $results['ultimate-performance-plan'] = $isUltimate
+    $gamingPlan = Get-RegVal 'HKLM:\\SOFTWARE\\AGB' 'GamingPowerPlan'
+    $ultimatePlan = Get-RegVal 'HKLM:\\SOFTWARE\\AGB' 'UltimatePowerPlan'
+    $isGaming = [bool]($gamingPlan -and "$plan" -like "*$gamingPlan*")
+    # AGB up to 1.0.0 changed the Windows High performance plan instead of creating its own
+    $results['agb-power-plan'] = ($isGaming -or [bool]("$plan" -match '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'))
+    $results['ultimate-performance-plan'] = (-not $isGaming -and [bool](($ultimatePlan -and "$plan" -like "*$ultimatePlan*") -or "$plan" -match 'Ultimate Performance|Desempenho M.ximo|M.ximo rendimiento|e9a42b02-d5df-448d-aa00-03f14749eb61'))
 } catch {
     $results['agb-power-plan'] = $false
     $results['ultimate-performance-plan'] = $false
@@ -343,7 +346,7 @@ ConvertTo-Json $results -Compress
 
 export async function detectSystemTweaks(): Promise<Record<string, boolean>> {
   try {
-    const result = await executePowerShell(null, {
+    const result = await executePowerShell({
       script: DETECTION_SCRIPT,
       name: "detect-tweaks",
     })

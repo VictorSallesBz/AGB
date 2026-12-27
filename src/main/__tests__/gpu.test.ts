@@ -30,10 +30,46 @@ vi.mock("systeminformation", () => ({
   },
 }))
 
-const { detectGPU } = await import("@main/gpu")
+const { classifyGpu, detectGPU } = await import("@main/gpu")
 
 beforeEach(() => {
   vi.clearAllMocks()
+})
+
+describe("classifyGpu", () => {
+  it.each([
+    "NVIDIA GeForce RTX 4070 Ti",
+    "NVIDIA RTX A2000",
+    "Radeon RX 580 Series",
+    "Radeon (TM) RX 480 Graphics",
+    "AMD Radeon(TM) RX 480 Graphics",
+    "AMD Radeon RX 7900 XTX",
+    "AMD Radeon VII",
+    "AMD Radeon RX Vega 64",
+    "Radeon RX Vega",
+    "AMD Radeon HD 7800 Series",
+    "AMD Radeon R9 200 Series",
+    "AMD Radeon Pro W6600",
+    "Intel(R) Arc(TM) A770 Graphics",
+    "Intel(R) Arc(TM) B580 Graphics",
+  ])("dedicated: %s", (model) => expect(classifyGpu(model)).toBe("dedicated"))
+
+  it.each([
+    "AMD Radeon(TM) Graphics",
+    "AMD Radeon 780M Graphics",
+    "AMD Radeon(TM) Vega 8 Graphics",
+    "AMD Radeon(TM) RX Vega 10 Graphics",
+    "Intel(R) UHD Graphics 770",
+    "Intel(R) Iris(R) Xe Graphics",
+    "Intel(R) Graphics",
+    "Intel(R) Arc(TM) Graphics",
+    "Intel(R) Arc(TM) 140V GPU (16GB)",
+  ])("integrated: %s", (model) => expect(classifyGpu(model)).toBe("integrated"))
+
+  it.each(["Microsoft Basic Display Adapter", "Parsec Virtual Display Adapter", ""])(
+    "neither: %s",
+    (model) => expect(classifyGpu(model)).toBe("other"),
+  )
 })
 
 describe("detectGPU", () => {

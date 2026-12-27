@@ -1,65 +1,46 @@
-import { ipcMain, app, IpcMainInvokeEvent } from "electron"
+import { ipcMain, app } from "electron"
 import fs from "fs/promises"
-import fsSync from "fs"
 import path from "path"
-import { exec } from "child_process"
-import { logo } from "@main/windowState"
-import { executePowerShell } from "@main/powershell"
 import { detectGPU } from "@main/gpu"
+import { detectSystemTweaks } from "@main/detectTweaks"
+import { applyNvidiaProfile, restoreNvidiaProfile } from "@main/nvidia"
+import { readRecords, readStates, updateRecords, updateStates } from "@main/tweakRecords"
+import { planRestore, recordApply, recordUnapply } from "@main/tweakSnapshots"
+import { runTweakScripts, type TweakMode, type TweakScript } from "@main/tweakRunner"
+import {
+  CANCELLED_MARKER,
+  resolveTweakOutcome,
+  UNVERIFIABLE_TWEAKS,
+  type TweakOutcome,
+} from "@main/tweakOutcome"
 import log from "electron-log"
 
 console.log = log.log
 console.error = log.error
 console.warn = log.warn
 
-const userDataPath = app.getPath("userData")
-const tweaksStatePath = path.join(userDataPath, "tweakStates.json")
-const isDev = !app.isPackaged
-const tweaksDir = isDev ? path.join(app.getAppPath(), "tweaks") : path.join(app.getAppPath(), "tweaks")
+const NVIDIA_TWEAK = "optimize-nvidia-settings"
+const tweaksDir = path.join(app.getAppPath(), "tweaks")
 
 interface Tweak {
   name: string
-  dirName?: string
+  dirName: string
   psapply: string
   psunapply: string
-  category?: string
-  description?: string
+  category?: string | string[]
+  reversible?: boolean
   [key: string]: any
 }
 
-const getExePath = (exeName: string): string => {
-  if (isDev) {
-    return path.resolve(app.getAppPath(), "resources", exeName)
-  }
-  return path.join(process.resourcesPath, exeName)
-}
-
 let tweaksCache: Tweak[] | null = null
-let stateWriteQueue: Promise<void> = Promise.resolve()
 
-async function updateTweakStates(
-  updater: (states: Record<string, boolean>) => Record<string, boolean>,
-): Promise<Record<string, boolean>> {
-  const run = stateWriteQueue.then(async () => {
-    let currentStates: Record<string, boolean> = {}
-    try {
-      if (fsSync.existsSync(tweaksStatePath)) {
-        const data = await fs.readFile(tweaksStatePath, "utf8")
-        currentStates = JSON.parse(data)
-      }
-    } catch (error) {
-      console.warn("Could not read saved tweak states:", error)
-    }
-    const nextStates = updater(currentStates)
-    await fs.mkdir(path.dirname(tweaksStatePath), { recursive: true })
-    await fs.writeFile(tweaksStatePath, JSON.stringify(nextStates, null, 2), "utf8")
-    return nextStates
-  })
-  stateWriteQueue = run.then(
-    () => undefined,
-    () => undefined,
-  )
-  return run
+const readOptional = async (file: string): Promise<string> => {
+  try {
+    return (await fs.readFile(file, "utf8")).replace(/^\ufeff/, "")
+  } catch (error: any) {
+    if (error.code !== "ENOENT") console.warn(`Error reading ${file}:`, error)
+    return ""
+  }
 }
 
 async function loadTweaks(): Promise<Tweak[]> {
@@ -68,466 +49,194 @@ async function loadTweaks(): Promise<Tweak[]> {
   const tweaks: Tweak[] = []
   for (const dir of entries) {
     if (!dir.isDirectory()) continue
+    const folder = path.join(tweaksDir, dir.name)
+    const metaText = await readOptional(path.join(folder, "meta.json"))
+    if (!metaText) continue
 
-    const name = dir.name
-    const folder = path.join(tweaksDir, name)
-
-    const applyPath = path.join(folder, "apply.ps1")
-    const metaPath = path.join(folder, "meta.json")
-
-    const hasMeta = await fs
-      .access(metaPath)
-      .then(() => true)
-      .catch(() => false)
-
-    if (!hasMeta) continue
-
-    const unapplyPath = path.join(folder, "unapply.ps1")
-
-    let psapply = ""
-    let psunapply = ""
-
+    let meta: any
     try {
-      psapply = await fs.readFile(applyPath, "utf8")
-    } catch (error: any) {
-      if (error.code !== "ENOENT") {
-        console.warn(`Error reading apply.ps1 for tweak: ${name}`, error)
-      }
-    }
-
-    try {
-      psunapply = await fs.readFile(unapplyPath, "utf8")
-    } catch (error: any) {
-      if (error.code !== "ENOENT") {
-        console.warn(`Error reading unapply.ps1 for tweak: ${name}`, error)
-      }
-    }
-
-    let meta: any = {}
-
-    try {
-      meta = JSON.parse(await fs.readFile(metaPath, "utf8"))
+      meta = JSON.parse(metaText)
     } catch (error) {
-      console.warn(`Error reading meta.json for tweak: ${name}`, error)
+      console.warn(`Error reading meta.json for tweak: ${dir.name}`, error)
       continue
     }
 
     tweaks.push({
-      dirName: name,
-      name: meta.name || name,
-      psapply,
-      psunapply: psunapply || "",
       ...meta,
+      dirName: dir.name,
+      name: meta.name || dir.name,
+      psapply: await readOptional(path.join(folder, "apply.ps1")),
+      psunapply: await readOptional(path.join(folder, "unapply.ps1")),
     })
   }
   tweaksCache = tweaks
   return tweaks
 }
 
-const getNipPath = (): string => {
-  if (isDev) {
-    return path.resolve(app.getAppPath(), "resources", "agbnvidia.nip")
-  }
-  return path.join(process.resourcesPath, "agbnvidia.nip")
+const needsDedicatedGpu = (tweak: Tweak): boolean =>
+  tweak.name !== "disable-mpo" && [tweak.category ?? []].flat().some((c) => /gpu/i.test(c))
+
+async function gpuProblem(tweak: Tweak): Promise<string | null> {
+  const nvidia = tweak.name === NVIDIA_TWEAK
+  const amd = tweak.name === "optimize-amd-settings"
+  if (!nvidia && !amd && !needsDedicatedGpu(tweak)) return null
+  const gpu = await detectGPU()
+  if (needsDedicatedGpu(tweak) && !gpu.hasGPU) return "This tweak requires a dedicated GPU"
+  if (nvidia && !gpu.isNvidia) return "This tweak is only for NVIDIA GPUs"
+  if (amd && !gpu.isAmd) return "This tweak is only for AMD Radeon GPUs"
+  return null
 }
 
-const isGPUTweak = (tweak: Tweak): boolean => {
-  if (tweak.name === "disable-mpo") return false
-  return !!(tweak.category && (tweak.category === "gpu" || tweak.category.includes("gpu") || tweak.category.includes("GPU")))
-}
+let detecting: Promise<Record<string, boolean>> | null = null
 
-const isNvidiaTweak = (tweak: Tweak): boolean => {
-  return tweak.name.toLowerCase().includes("nvidia")
-}
-
-const isAmdTweak = (tweak: Tweak): boolean => {
-  return tweak.name.toLowerCase().includes("amd")
-}
-
-const NvidiaProfileInspector = (): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const nipPath = getNipPath()
-    const exePath = getExePath("nvidiaProfileInspector.exe")
-
-    exec(`"${exePath}" "${nipPath}"`, (error, stdout, stderr) => {
-      if (error) {
-        reject(error)
-      } else {
-        resolve(stdout || stderr)
-      }
-    })
-  })
-}
-
-import { detectSystemTweaks } from "./detectTweaks"
-
-let detectingPromise: Promise<Record<string, boolean>> | null = null
-
-export async function getMergedTweakStates(): Promise<Record<string, boolean>> {
-  if (detectingPromise) return detectingPromise
-
-  detectingPromise = (async () => {
-    let savedStates: Record<string, boolean> = {}
-    try {
-      if (fsSync.existsSync(tweaksStatePath)) {
-        const data = await fs.readFile(tweaksStatePath, "utf8")
-        savedStates = JSON.parse(data)
-        const legacyKey = Object.keys(savedStates).find(
-          (k) => k.includes("power-plan") && k !== "agb-power-plan" && k !== "ultimate-performance-plan",
-        )
-        if (legacyKey) {
-          if (savedStates[legacyKey]) {
-            savedStates["agb-power-plan"] = true
-          }
-          delete savedStates[legacyKey]
-        }
-      }
-    } catch (error) {
-      console.warn("Could not read saved tweak states:", error)
-    }
-
-    // Detect live system tweak states
-    const detectedStates = await detectSystemTweaks()
-
-    // For tweaks without a direct registry check (e.g., optimize-nvidia-settings via NVAPI,
-    // debloat-windows interactive package remover), preserve the saved state if it was applied by the user
-    const uncheckableTweaks = ["optimize-nvidia-settings", "debloat-windows", "set-services-to-manual"]
-    for (const tweakName of uncheckableTweaks) {
-      if (savedStates[tweakName]) {
-        detectedStates[tweakName] = true
-      }
-    }
-
-    // Merge: detected states take precedence for any detected keys, preserve others
-    const merged: Record<string, boolean> = {
-      ...savedStates,
-      ...detectedStates,
-    }
-
-    // Only keep states for valid, existing tweaks to prevent deleted or alias keys from polluting
-    const allTweaks = await loadTweaks()
-    const validTweakNames = new Set(allTweaks.map((t) => t.name))
-    const cleanedMerged: Record<string, boolean> = {}
-    for (const key of Object.keys(merged)) {
-      if (validTweakNames.has(key)) {
-        cleanedMerged[key] = merged[key]
-      }
-    }
-
-    // Save merged state to disk safely
-    try {
-      await fs.mkdir(path.dirname(tweaksStatePath), { recursive: true })
-      await fs.writeFile(tweaksStatePath, JSON.stringify(cleanedMerged, null, 2), "utf8")
-    } catch (error) {
-      console.error("Error writing merged tweak states:", error)
-    }
-
-    return cleanedMerged
+export function getMergedTweakStates(): Promise<Record<string, boolean>> {
+  detecting ??= (async () => {
+    const [detected, tweaks] = await Promise.all([detectSystemTweaks(), loadTweaks()])
+    const verifiable = { ...detected }
+    for (const name of UNVERIFIABLE_TWEAKS) delete verifiable[name]
+    const valid = new Set(tweaks.map((t) => t.name))
+    return updateStates((saved) =>
+      Object.fromEntries(
+        Object.entries({ ...saved, ...verifiable }).filter(([name]) => valid.has(name)),
+      ),
+    )
   })().finally(() => {
-    detectingPromise = null
+    detecting = null
   })
-
-  return detectingPromise
+  return detecting
 }
+
+async function changeTweaks(
+  names: string[],
+  mode: TweakMode,
+): Promise<Record<string, TweakOutcome>> {
+  const outcomes: Record<string, TweakOutcome> = {}
+  const tweaks = await loadTweaks()
+  const { snapshots } = await readRecords()
+  const before = await readStates()
+  const scripts: TweakScript[] = []
+
+  for (const requested of new Set(names)) {
+    const tweak = tweaks.find((t) => t.name === requested || t.dirName === requested)
+    if (!tweak) {
+      outcomes[requested] = { success: false, error: `Tweak not found: ${requested}` }
+      continue
+    }
+    const { name } = tweak
+    const problem = mode === "apply" ? await gpuProblem(tweak) : null
+    if (problem) {
+      outcomes[name] = { success: false, error: problem }
+      continue
+    }
+    if (name === NVIDIA_TWEAK) {
+      outcomes[name] = mode === "apply" ? await applyNvidiaProfile() : await restoreNvidiaProfile()
+      continue
+    }
+    const script = mode === "apply" ? tweak.psapply : tweak.psunapply
+    if (!script) {
+      outcomes[name] = { success: false, error: `No ${mode} script for ${name}` }
+      continue
+    }
+    scripts.push({
+      name,
+      script,
+      restore: mode === "unapply" ? planRestore(snapshots, name) : undefined,
+    })
+  }
+
+  if (scripts.length > 0) {
+    const runs = await runTweakScripts(scripts, mode)
+    const detected = await detectSystemTweaks()
+    for (const { name, restore } of scripts) {
+      outcomes[name] = resolveTweakOutcome(
+        name,
+        mode,
+        runs[name].errors,
+        detected,
+        !!restore && restore.length > 0,
+      )
+      if (runs[name].errors.length > 0) {
+        console.warn(`[tweak ${mode}] ${name}:`, outcomes[name], runs[name].errors)
+      }
+    }
+    if (mode === "apply") {
+      // Also remembered for failed tweaks: some of their values may already have been written.
+      await updateRecords((records) => ({
+        ...records,
+        snapshots: scripts.reduce(
+          (store, { name }) => recordApply(store, name, runs[name].captured, before[name] === true),
+          records.snapshots,
+        ),
+      }))
+    }
+  }
+
+  const changed = Object.keys(outcomes).filter((name) => outcomes[name].success)
+  if (changed.length > 0) {
+    await updateRecords((records) => ({
+      applied:
+        mode === "apply"
+          ? [...new Set([...records.applied, ...changed])]
+          : records.applied.filter((name) => !changed.includes(name)),
+      snapshots:
+        mode === "apply" ? records.snapshots : changed.reduce(recordUnapply, records.snapshots),
+    }))
+    await updateStates((states) => ({
+      ...states,
+      ...Object.fromEntries(changed.map((name) => [name, mode === "apply"])),
+    }))
+  }
+  return outcomes
+}
+
+// One change at a time: two overlapping runs could save each other's values as "original".
+let changeQueue: Promise<unknown> = Promise.resolve()
+
+function queueChange(names: string[], mode: TweakMode): Promise<Record<string, TweakOutcome>> {
+  const run = changeQueue.then(() => changeTweaks(names, mode))
+  changeQueue = run.catch(() => undefined)
+  return run
+}
+
+async function changeOne(name: string, mode: TweakMode): Promise<TweakOutcome> {
+  const outcomes = await queueChange([name], mode)
+  const outcome = Object.values(outcomes)[0] ?? { success: false, error: "No result" }
+  if (!outcome.success && outcome.error?.includes(CANCELLED_MARKER)) {
+    return { success: false, cancelled: true }
+  }
+  return outcome
+}
+
+const asNames = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : []
 
 export const setupTweaksHandlers = (): void => {
   ipcMain.handle("tweak-states:load", async (): Promise<string> => {
     try {
-      const states = await getMergedTweakStates()
-      return JSON.stringify(states)
-    } catch (error: any) {
+      return JSON.stringify(await getMergedTweakStates())
+    } catch (error) {
       console.error("Error loading tweak states:", error)
-      return JSON.stringify({})
+      return JSON.stringify(await readStates())
     }
   })
 
-  ipcMain.handle("tweak-states:detect", async (): Promise<string> => {
-    try {
-      const states = await getMergedTweakStates()
-      return JSON.stringify(states)
-    } catch (error: any) {
-      console.error("Error detecting tweak states:", error)
-      return JSON.stringify({})
-    }
+  ipcMain.handle("tweaks:fetch", () => loadTweaks())
+  ipcMain.handle("tweak:apply", (_event, name: string) => changeOne(String(name), "apply"))
+  ipcMain.handle("tweak:unapply", (_event, name: string) => changeOne(String(name), "unapply"))
+  ipcMain.handle("tweak:apply-batch", (_event, names) => queueChange(asNames(names), "apply"))
+  ipcMain.handle("tweak:unapply-batch", (_event, names) => queueChange(asNames(names), "unapply"))
+
+  ipcMain.handle("tweak:active", async (): Promise<string[]> => {
+    const states = await getMergedTweakStates().catch((error) => {
+      console.error("Error detecting active tweaks:", error)
+      return readStates()
+    })
+    return Object.keys(states).filter((key) => states[key])
   })
 
   ipcMain.handle(
-    "tweak-states:save",
-    async (_event: IpcMainInvokeEvent, payload: string): Promise<boolean> => {
-      try {
-        const parsed = JSON.parse(payload)
-        await updateTweakStates(() => parsed)
-        return true
-      } catch (error) {
-        console.error("Error saving tweak states:", error)
-        throw error
-      }
-    },
+    "tweak:applied-by-agb",
+    async (): Promise<string[]> => (await readRecords()).applied,
   )
-
-  ipcMain.handle("tweaks:fetch", async (): Promise<Tweak[]> => {
-    return await loadTweaks()
-  })
-
-  async function runSingleTweak(name: string, mode: "apply" | "unapply"): Promise<any> {
-    if (mode === "unapply" && name === "optimize-nvidia-settings") {
-      await updateTweakStates((states) => ({ ...states, "optimize-nvidia-settings": false }))
-      return { success: true, message: "NVIDIA profile marked as restored." }
-    }
-
-    const tweaks = await loadTweaks()
-    const tweak = tweaks.find((t) => t.name === name || t.dirName === name)
-    if (!tweak) {
-      throw new Error(`No tweak found: ${name}`)
-    }
-
-    if (mode === "apply") {
-      if (isGPUTweak(tweak) || isNvidiaTweak(tweak) || isAmdTweak(tweak)) {
-        const gpuInfo = await detectGPU()
-        if (isGPUTweak(tweak) && !gpuInfo.hasGPU) {
-          throw new Error(`This tweak requires a dedicated GPU, but no compatible GPU was detected.`)
-        }
-        if (isNvidiaTweak(tweak) && !gpuInfo.isNvidia) {
-          throw new Error(`This tweak is only for NVIDIA GPUs, but no NVIDIA GPU was detected.`)
-        }
-        if (isAmdTweak(tweak) && !gpuInfo.isAmd) {
-          throw new Error(`This tweak is only for AMD Radeon GPUs, but no AMD GPU was detected.`)
-        }
-      }
-
-      let result: any
-      if (name === "optimize-nvidia-settings") {
-        console.log(logo, "Running Nvidia settings optimization...")
-        result = await NvidiaProfileInspector()
-      } else {
-        result = await executePowerShell(null, { script: tweak.psapply, name })
-      }
-
-      if (result?.success !== false) {
-        await updateTweakStates((states) => {
-          const next = { ...states, [name]: true }
-          if (tweak.dirName) next[tweak.dirName] = true
-          return next
-        })
-      }
-      return result
-    } else {
-      if (!tweak.psunapply) {
-        throw new Error(`No unapply script found for tweak: ${name}`)
-      }
-      const result = await executePowerShell(null, { script: tweak.psunapply, name })
-      if (result?.success !== false) {
-        await updateTweakStates((states) => {
-          const next = { ...states, [name]: false }
-          if (tweak.dirName) next[tweak.dirName] = false
-          return next
-        })
-      }
-      return result
-    }
-  }
-
-  async function runBatchTweaks(
-    names: string[],
-    mode: "apply" | "unapply",
-  ): Promise<Record<string, { success: boolean; error?: string }>> {
-    const outcomes: Record<string, { success: boolean; error?: string }> = {}
-    if (!Array.isArray(names) || names.length === 0) return outcomes
-
-    const tweaks = await loadTweaks()
-    const gpuInfo = mode === "apply" ? await detectGPU() : null
-    const psBatchItems: Array<{ name: string; dirName?: string; script: string }> = []
-
-    for (const name of names) {
-      if (mode === "unapply" && name === "optimize-nvidia-settings") {
-        outcomes[name] = { success: true }
-        continue
-      }
-
-      const tweak = tweaks.find((t) => t.name === name || t.dirName === name)
-      if (!tweak) {
-        outcomes[name] = { success: false, error: `Tweak not found: ${name}` }
-        continue
-      }
-
-      if (mode === "apply" && gpuInfo) {
-        if (isGPUTweak(tweak) && !gpuInfo.hasGPU) {
-          outcomes[name] = { success: false, error: "Requires dedicated GPU" }
-          continue
-        }
-        if (isNvidiaTweak(tweak) && !gpuInfo.isNvidia) {
-          outcomes[name] = { success: false, error: "Requires NVIDIA GPU" }
-          continue
-        }
-        if (isAmdTweak(tweak) && !gpuInfo.isAmd) {
-          outcomes[name] = { success: false, error: "Requires AMD GPU" }
-          continue
-        }
-      }
-
-      if (mode === "apply" && name === "optimize-nvidia-settings") {
-        try {
-          const res: any = await NvidiaProfileInspector()
-          outcomes[name] = { success: res?.success !== false, error: res?.error }
-        } catch (err: any) {
-          outcomes[name] = { success: false, error: err?.message || String(err) }
-        }
-        continue
-      }
-
-      const script = mode === "apply" ? tweak.psapply : tweak.psunapply
-      if (!script) {
-        outcomes[name] = { success: false, error: `No ${mode} script for ${name}` }
-        continue
-      }
-
-      if (/\bexit\b/i.test(script)) {
-        const res = await executePowerShell(null, { script, name: `${mode}-${name}` })
-        outcomes[name] = { success: res.success, error: res.error }
-      } else {
-        psBatchItems.push({ name, dirName: tweak.dirName, script })
-      }
-    }
-
-    if (psBatchItems.length > 0) {
-      const encodedEntries = psBatchItems.map((item) => ({
-        name: item.name,
-        b64: Buffer.from(item.script, "utf8").toString("base64"),
-      }))
-      const batchScript = `
-$ErrorActionPreference = 'Continue'
-$items = '${JSON.stringify(encodedEntries).replace(/'/g, "''")}' | ConvertFrom-Json
-$batchResults = @{}
-foreach ($item in $items) {
-    try {
-        $code = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($item.b64))
-        $sb = [ScriptBlock]::Create($code)
-        & $sb | Out-Null
-        $batchResults[$item.name] = @{ success = $true }
-    } catch {
-        $batchResults[$item.name] = @{ success = $false; error = $_.Exception.Message }
-    }
-}
-Write-Output ("__AGB_BATCH_START__" + ($batchResults | ConvertTo-Json -Compress) + "__AGB_BATCH_END__")
-`
-      const res = await executePowerShell(null, { script: batchScript, name: `batch-${mode}` })
-      const match = res.output?.match(/__AGB_BATCH_START__(.*?)__AGB_BATCH_END__/)
-      if (res.success && match) {
-        try {
-          const parsed = JSON.parse(match[1])
-          for (const item of psBatchItems) {
-            const entry = parsed[item.name]
-            outcomes[item.name] = entry ? { success: !!entry.success, error: entry.error } : { success: true }
-          }
-        } catch {
-          for (const item of psBatchItems) {
-            outcomes[item.name] = { success: true }
-          }
-        }
-      } else {
-        for (const item of psBatchItems) {
-          outcomes[item.name] = { success: res.success, error: res.error }
-        }
-      }
-    }
-
-    await updateTweakStates((states) => {
-      const next = { ...states }
-      for (const [name, outcome] of Object.entries(outcomes)) {
-        if (outcome.success) {
-          const val = mode === "apply"
-          next[name] = val
-          const tweak = tweaks.find((t) => t.name === name || t.dirName === name)
-          if (tweak?.dirName) next[tweak.dirName] = val
-        }
-      }
-      return next
-    })
-
-    return outcomes
-  }
-
-  ipcMain.handle("tweak:apply", async (_: any, name: string): Promise<any> => {
-    return await runSingleTweak(name, "apply")
-  })
-
-  ipcMain.handle("tweak:unapply", async (_: any, name: string): Promise<any> => {
-    return await runSingleTweak(name, "unapply")
-  })
-
-  ipcMain.handle("tweak:apply-batch", async (_: any, names: string[]) => {
-    return await runBatchTweaks(names, "apply")
-  })
-
-  ipcMain.handle("tweak:unapply-batch", async (_: any, names: string[]) => {
-    return await runBatchTweaks(names, "unapply")
-  })
-
-  ipcMain.handle("nvidia:open-control-panel", async () => {
-    return new Promise((resolve) => {
-      exec(
-        'powershell -NoProfile -Command "Start-Process shell:AppsFolder\\NVIDIACorp.NVIDIAControlPanel_56jybvy8sckqj!NVIDIACorp.NVIDIAControlPanel"',
-        (err) => {
-          if (!err) {
-            resolve({ success: true })
-          } else {
-            exec('start "" nvcplui.exe', (err2) => {
-              if (!err2) {
-                resolve({ success: true })
-              } else {
-                resolve({ success: false, error: err2.message })
-              }
-            })
-          }
-        },
-      )
-    })
-  })
-
-  ipcMain.handle("nvidia-inspector", (_: any, _args: any): Promise<string> => {
-    return NvidiaProfileInspector()
-  })
-
-  ipcMain.handle("tweak:active", async (): Promise<string[]> => {
-    try {
-      const states = await getMergedTweakStates()
-      return Object.keys(states).filter((key) => states[key])
-    } catch (error) {
-      console.error("Error detecting active tweaks in tweak:active:", error)
-      return getActiveTweaks()
-    }
-  })
   console.log("[AGB main/tweakHandler.ts]: Tweak handlers setup complete")
-}
-
-export const getActiveTweaks = (): string[] => {
-  try {
-    if (!fsSync.existsSync(tweaksStatePath)) {
-      return []
-    }
-    const data = fsSync.readFileSync(tweaksStatePath, "utf8")
-    const parsed = JSON.parse(data)
-    return Object.keys(parsed).filter((key) => parsed[key])
-  } catch (error) {
-    console.error("Error loading tweak states:", error)
-    return []
-  }
-}
-
-export const cleanupTweaksHandlers = (): void => {
-  ipcMain.removeHandler("tweak-states:load")
-  ipcMain.removeHandler("tweak-states:detect")
-  ipcMain.removeHandler("tweak-states:save")
-  ipcMain.removeHandler("tweaks:fetch")
-  ipcMain.removeHandler("tweak:apply")
-  ipcMain.removeHandler("tweak:unapply")
-  ipcMain.removeHandler("tweak:apply-batch")
-  ipcMain.removeHandler("tweak:unapply-batch")
-  ipcMain.removeHandler("tweak:active")
-  ipcMain.removeHandler("nvidia-inspector")
-}
-
-export default {
-  setupTweaksHandlers,
-  cleanupTweaksHandlers,
 }

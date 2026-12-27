@@ -1,22 +1,16 @@
-import { Tray, Menu, app, BrowserWindow } from "electron"
+import { Tray, Menu, app } from "electron"
 import { getResourcePath } from "@main/utils"
 
-export function createTray(mainWindow: BrowserWindow): Tray {
+export function createTray({ show, toggle }: { show: () => void; toggle: () => void }): Tray {
+  const pt = app.getLocale().startsWith("pt")
   const tray = new Tray(getResourcePath("agb.ico"))
-
-  const contextMenu = Menu.buildFromTemplate([
-    { label: "Open Window", click: (): void => mainWindow.show() },
-    { label: "Quit", click: (): void => app.quit() },
-  ])
-
   tray.setToolTip("AGB - Advanced Gaming Booster")
-  tray.setTitle("AGB - Advanced Gaming Booster")
-  tray.setContextMenu(contextMenu)
-  tray.on("click", (): void => ToggleWindowState(mainWindow))
-
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: pt ? "Abrir" : "Open", click: show },
+      { label: pt ? "Sair" : "Quit", click: () => app.quit() },
+    ]),
+  )
+  tray.on("click", toggle)
   return tray
-}
-
-function ToggleWindowState(mainWindow: BrowserWindow): void {
-  mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show()
 }

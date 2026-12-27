@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest"
+import {
+  planRestore,
+  recordApply,
+  recordUnapply,
+  type CapturedValue,
+  type RegistryValue,
+} from "@main/tweakSnapshots"
+
+const dword = (data: string): RegistryValue => ({ exists: true, kind: "DWord", data })
+const missing: RegistryValue = { exists: false }
+const captured = (name: string, before: RegistryValue, after: RegistryValue): CapturedValue => ({
+  path: "HKEY_CURRENT_USER\\Software\\Test",
+  name,
+  before,
+  after,
+})
+
+describe("tweak snapshots", () => {
+  it("gives the user's own value back", () => {
+    const store = recordApply({}, "a", [captured("V", dword("7"), dword("0"))])
+    expect(planRestore(store, "a")).toMatchObject([{ name: "V", value: dword("7") }])
+    expect(recordUnapply(store, "a")).toEqual({})
+  })
+
+  it("restores a missing value as missing", () => {
+    const store = recordApply({}, "a", [captured("V", missing, dword("1"))])
+    expect(planRestore(store, "a")[0].value.exists).toBe(false)
+  })
+
+  it("keeps the first original when a tweak is applied again", () => {
+    let store = recordApply({}, "a", [captured("V", dword("7"), dword("0"))])
+    store = recordApply(store, "a", [captured("V", dword("0"), dword("0"))], true)
+    expect(planRestore(store, "a")[0].value).toEqual(dword("7"))
+  })
+
+  it("does not mistake an already tweaked state for the original", () => {
+    expect(recordApply({}, "a", [captured("V", dword("0"), dword("0"))], true)).toEqual({})
+  })
+
+  it("keeps a shared value until the last tweak using it is undone", () => {
+    let store = recordApply({}, "a", [captured("V", dword("7"), dword("0"))])
+    store = recordApply(store, "b", [captured("V", dword("0"), dword("1"))])
+    expect(planRestore(store, "a")[0].value).toEqual(dword("1"))
+    store = recordUnapply(store, "a")
+    expect(planRestore(store, "b")[0].value).toEqual(dword("7"))
+  })
+
+  it("matches registry names without case", () => {
+    let store = recordApply({}, "a", [captured("Value", dword("7"), dword("0"))])
+    store = recordApply(store, "b", [captured("value", dword("0"), dword("0"))])
+    expect(Object.keys(store)).toHaveLength(1)
+  })
+})

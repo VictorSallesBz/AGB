@@ -1,95 +1,61 @@
-import { execSync } from "child_process"
-import path from "path"
+import { execFileSync, spawn } from "child_process"
 import fs from "fs"
+import path from "path"
 
-const TIMEOUT = 15_000
-const WAIT_BEFORE_CHECK = 8_000
+// Opens the packaged app and checks that it is still running after a while.
+const WAIT_BEFORE_CHECK = 10_000
 
-const unpackedDir = path.join(process.cwd(), "dist", "win-unpacked")
-const exe = path.join(unpackedDir, "agb.exe")
-
+const exe = path.join(process.cwd(), "dist", "win-unpacked", "agb.exe")
 if (!fs.existsSync(exe)) {
   console.error(`Executable not found: ${exe}`)
   process.exit(1)
 }
 
+const powershell = (command) =>
+  execFileSync("powershell.exe", ["-NoProfile", "-Command", command], {
+    encoding: "utf8",
+    windowsHide: true,
+  }).trim()
+
+function fail(message) {
+  console.error(`${message} - FAIL`)
+  const logFile = path.join(process.env.APPDATA ?? "", "agb", "logs", "main.log")
+  if (fs.existsSync(logFile)) {
+    console.error(`--- end of ${logFile}`)
+    console.error(fs.readFileSync(logFile, "utf8").split(/\r?\n/).slice(-60).join("\n"))
+  }
+  process.exit(1)
+}
+
+/** The app needs administrator rights: from a normal terminal, Windows asks for permission. */
+async function launch() {
+  const child = spawn(exe, ["--enable-logging"], { stdio: ["ignore", "inherit", "inherit"] })
+  child.on("exit", (code, signal) => console.log(`agb.exe ended: code ${code}, signal ${signal}`))
+  const error = await new Promise((resolve) => {
+    child.once("spawn", () => resolve(null))
+    child.once("error", resolve)
+  })
+  if (!error) return child.pid
+  if (error.code !== "EACCES") throw error
+  return Number(
+    powershell(
+      `(Start-Process -FilePath '${exe.replaceAll("'", "''")}' -Verb RunAs -PassThru -ErrorAction Stop).Id`,
+    ),
+  )
+}
+
+const isRunning = (pid) =>
+  powershell(`@(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Count`) === "1"
+
 console.log(`Launching ${exe}...`)
-
-let pid
-
+const pid = await launch().catch((error) => fail(`Could not launch: ${error.message}`))
+console.log(`Launched with PID ${pid}`)
+await new Promise((resolve) => setTimeout(resolve, WAIT_BEFORE_CHECK))
+if (!isRunning(pid)) fail("The app ended before the check")
+console.log("App is still running after smoke test - PASS")
 try {
-  try {
-    const ps = `(Start-Process -FilePath '${exe}' -Verb RunAs -PassThru).Id`
-    const output = execSync(`powershell -Command "${ps}"`, {
-      encoding: "utf-8",
-      windowsHide: true,
-    }).trim()
-    pid = Number(output)
-  } catch {
-    try {
-      const ps = `(Start-Process -FilePath '${exe}' -PassThru).Id`
-      const output = execSync(`powershell -Command "${ps}"`, {
-        encoding: "utf-8",
-        windowsHide: true,
-      }).trim()
-      pid = Number(output)
-    } catch {
-      const { spawn } = await import("child_process")
-      const child = spawn(exe, [], { detached: true, stdio: "ignore" })
-      child.unref()
-      pid = child.pid
-    }
-  }
-  if (!pid) {
-    console.error(`Failed to obtain PID for ${exe}`)
-    process.exit(1)
-  }
-  console.log(`Launched with PID ${pid}`)
-} catch (err) {
-  console.error(`Failed to launch: ${err.message}`)
-  process.exit(1)
+  powershell(`Stop-Process -Id ${pid} -Force`)
+} catch {
+  console.warn("The app could not be closed from here; close it by hand.")
 }
-
-function isRunning(targetPid) {
-  try {
-    // tasklist also succeeds when nothing matches, so the answer has to be read.
-    const output = execSync(`tasklist /NH /FO CSV /FI "PID eq ${targetPid}"`, {
-      encoding: "utf-8",
-      windowsHide: true,
-    })
-    return output.includes(`"${targetPid}"`)
-  } catch {
-    return false
-  }
-}
-
-setTimeout(() => {
-  if (isRunning(pid)) {
-    console.log("App is still running after smoke test - PASS")
-    try {
-      execSync(`powershell -Command "Stop-Process -Id ${pid} -Force"`, {
-        stdio: "pipe",
-        windowsHide: true,
-      })
-    } catch {
-      // process already exited
-    }
-    process.exit(0)
-  } else {
-    console.error("App crashed or exited before smoke test completed - FAIL")
-    process.exit(1)
-  }
-}, WAIT_BEFORE_CHECK)
-
-setTimeout(() => {
-  console.error("Smoke test timed out - FAIL")
-  try {
-    execSync(`powershell -Command "Stop-Process -Id ${pid} -Force"`, {
-      stdio: "pipe",
-      windowsHide: true,
-    })
-  } catch {
-    // process already exited
-  }
-  process.exit(1)
-}, TIMEOUT)
+process.exit(0)

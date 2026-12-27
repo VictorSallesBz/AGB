@@ -1,5 +1,4 @@
-Set-ItemProperty -Path "HKCU:\Control Panel\International" -Name "sShortTime" -Value "HH:mm"
-Set-ItemProperty -Path "HKCU:\Control Panel\International" -Name "sTimeFormat" -Value "HH:mm:ss"
-Stop-Process -Name explorer -Force
-Start-Process explorer
-
+$intl = "HKCU:\Control Panel\International"
+Set-ItemProperty -Path $intl -Name "sShortTime" -Value "HH:mm"
+Set-ItemProperty -Path $intl -Name "sTimeFormat" -Value "HH:mm:ss"
+Restart-Explorer

@@ -1,23 +1,15 @@
-Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection" -Name "AllowTelemetry" -ErrorAction SilentlyContinue
+$consent = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location"
+if (-not (Test-Path $consent)) { New-Item -Path $consent -Force | Out-Null }
+Set-ItemProperty -Path $consent -Name "Value" -Value "Allow" -Type String
 
-Set-Service -Name "DiagTrack" -StartupType Automatic -ErrorAction SilentlyContinue
-Start-Service -Name "DiagTrack" -ErrorAction SilentlyContinue
-
-$path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location"
-if (-not (Test-Path $path)) { New-Item -Path $path -Force | Out-Null }
-Set-ItemProperty -Path $path -Name "Value" -Value "Allow" -Type String -Force
-
-$path = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}"
-if (Test-Path $path) {
-    Set-ItemProperty -Path $path -Name "SensorPermissionState" -Value 1 -Type DWord -Force
+$sensor = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}"
+if (Test-Path $sensor) {
+    Set-ItemProperty -Path $sensor -Name "SensorPermissionState" -Value 1 -Type DWord
 }
 
-$locPolicy = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors"
-if (Test-Path $locPolicy) {
-    Remove-ItemProperty -Path $locPolicy -Name "DisableLocation" -ErrorAction SilentlyContinue
+$policy = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors"
+if (Test-Path $policy) {
+    Remove-ItemProperty -Path $policy -Name "DisableLocation" -ErrorAction SilentlyContinue
 }
 
 Set-Service -Name "lfsvc" -StartupType Manual -ErrorAction SilentlyContinue
-Start-Service -Name "lfsvc" -ErrorAction SilentlyContinue
-
-Write-Host "Location tracking restored to default." -ForegroundColor Green

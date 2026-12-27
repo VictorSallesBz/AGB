@@ -2,7 +2,9 @@
   "name": "set-win32-priority-separation",
   "title": "Set Win32 Priority Separation",
   "risk": "safe",
-  "deepDescription": "Sets the 'Win32PrioritySeparation' registry key to optimize foreground process priority, improving perceived responsiveness.",
-  "description": "Optimizes foreground app performance by modifying system process priority behavior.",
-  "category": ["Performance"]
+  "deepDescription": "Sets Win32PrioritySeparation to 38 (0x26): short, variable time slices with extra time for the foreground program, which is how desktop Windows behaves by default.",
+  "description": "Makes sure the foreground program gets more CPU time. This is already the Windows default; it only changes something if another optimizer altered the value.",
+  "category": [
+    "Performance"
+  ]
 }

@@ -1,9 +1,8 @@
-$regPath = "HKCU:\Software\Microsoft\DirectX\UserGpuPreferences"
-$keyName = "DirectXUserGlobalSettings"
-
-if (Test-Path $regPath) {
-    Remove-ItemProperty -Path $regPath -Name $keyName -ErrorAction SilentlyContinue
-    Write-Host "DirectX game optimization removed successfully."
-} else {
-    Write-Host "Registry path does not exist, nothing to remove."
-}
+# This single value holds several DirectX options (Auto HDR, variable refresh rate...).
+# Only the one about windowed games is changed; the others are kept.
+$key = "HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences"
+$name = "DirectXUserGlobalSettings"
+$current = [string][Microsoft.Win32.Registry]::GetValue($key, $name, "")
+$options = @($current -split ";" | Where-Object { $_ -and $_ -notlike "SwapEffectUpgradeEnable=*" })
+$options += "SwapEffectUpgradeEnable=0"
+[Microsoft.Win32.Registry]::SetValue($key, $name, ($options -join ";") + ";", "String")

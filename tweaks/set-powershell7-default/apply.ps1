@@ -1,30 +1,16 @@
-if (Test-Path -Path "$env:ProgramFiles\PowerShell\7") {
-    Write-Host "PowerShell 7 is already installed."
-} else {
-    Write-Host "Installing PowerShell 7..."
-    winget install --id Microsoft.PowerShell --silent
+if (-not (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe")) {
+    winget install --id Microsoft.PowerShell --silent --accept-source-agreements --accept-package-agreements
 }
+$file = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
+if (-not (Test-Path $file)) { throw "Windows Terminal was not found, or was never opened on this computer" }
+$settings = [IO.File]::ReadAllText($file) | ConvertFrom-Json -ErrorAction Stop
+$agbKey = "HKCU:\Software\AGB"
+$target = $settings.profiles.list | Where-Object { $_.name -eq "PowerShell" } | Select-Object -First 1
+if (-not $target) { throw "PowerShell 7 is not in the Windows Terminal list yet. Open the Terminal once and try again." }
 
-$targetTerminalName = "PowerShell"
-
-if (-not (Get-Command "wt" -ErrorAction SilentlyContinue)) {
-    Write-Host "Windows Terminal not installed. Exiting..."
-    exit
+if ($settings.defaultProfile -and $settings.defaultProfile -ne $target.guid) {
+    if (-not (Test-Path $agbKey)) { New-Item -Path $agbKey -Force | Out-Null }
+    Set-ItemProperty -Path $agbKey -Name "PreviousTerminalProfile" -Value $settings.defaultProfile -Type String
 }
-
-$settingsPath = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
-if (-not (Test-Path -Path $settingsPath)) {
-    Write-Host "Windows Terminal settings.json not found."
-    exit
-}
-
-$settingsContent = Get-Content -Path $settingsPath | ConvertFrom-Json
-$ps7Profile = $settingsContent.profiles.list | Where-Object { $_.name -eq $targetTerminalName }
-
-if ($ps7Profile) {
-    $settingsContent.defaultProfile = $ps7Profile.guid
-    $settingsContent | ConvertTo-Json -Depth 100 | Set-Content -Path $settingsPath
-    Write-Host "Default profile set to PowerShell 7"
-} else {
-    Write-Host "No PowerShell 7 profile found."
-}
+$settings | Add-Member -NotePropertyName defaultProfile -NotePropertyValue $target.guid -Force
+[IO.File]::WriteAllText($file, ($settings | ConvertTo-Json -Depth 100))

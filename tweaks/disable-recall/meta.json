@@ -2,8 +2,10 @@
   "name": "disable-windows-recall",
   "title": "Disable Windows Recall",
   "risk": "safe",
-  "description": "Disables the Windows Recall feature for better privacy.",
-  "category": ["Privacy"],
+  "description": "Disables continuous background snapshot recording and AI processing in Windows 11.",
+  "category": [
+    "Privacy"
+  ],
   "reversible": true,
   "restart": true,
   "deepDescription": "This tweak sets AllowRecallEnablement to 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI, disabling Windows Recall at the system level.",

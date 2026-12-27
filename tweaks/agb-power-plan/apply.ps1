@@ -1,42 +1,38 @@
-Write-Host "Configuring AGB Ultimate Gaming Power Plan..."
+# Creates a separate power plan, so the plans you already have are never modified.
+$guidRegex = '[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}'
+$agbKey = "HKLM:\SOFTWARE\AGB"
+if (-not (Test-Path $agbKey)) { New-Item -Path $agbKey -Force | Out-Null }
 
-# Enable High Performance / Ultimate Power Plan (language-independent GUID detection)
-$guidRegex = '([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})'
-$matchedLine = powercfg /list | Select-String -Pattern "High performance|Alto desempenho|Desempenho m.ximo|Ultimate Performance|e9a42b02-d5df-448d-aa00-03f14749eb61|8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" | Select-Object -First 1
-$guid = $null
-if ($matchedLine -and $matchedLine.Line -match $guidRegex) {
-    $guid = $matches[1]
-}
-if (-not $guid) {
-    $dupOut = powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>&1 | Out-String
-    if ($dupOut -match $guidRegex) {
-        $guid = $matches[1]
+$current = if ((powercfg /getactivescheme | Out-String) -match $guidRegex) { $matches[0] }
+$plan = (Get-ItemProperty -Path $agbKey -Name "GamingPowerPlan" -ErrorAction SilentlyContinue).GamingPowerPlan
+if (-not $plan -or -not (powercfg /list | Select-String -SimpleMatch $plan)) {
+    $plan = $null
+    # Ultimate Performance, High performance, Balanced: not every PC has all three.
+    foreach ($base in "e9a42b02-d5df-448d-aa00-03f14749eb61", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "381b4222-f694-41f0-9685-ff5bb260df2e") {
+        if ((powercfg /duplicatescheme $base 2>&1 | Out-String) -match $guidRegex) {
+            $plan = $matches[0]
+            break
+        }
     }
+    if (-not $plan) { throw "Windows did not allow creating a power plan" }
+    powercfg /changename $plan "AGB Gaming" "Created by AGB" | Out-Null
 }
-if (-not $guid) {
-    $guid = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" # High Performance fallback
+Set-ItemProperty -Path $agbKey -Name "GamingPowerPlan" -Value $plan -Type String
+if ($current -and $current -ne $plan) {
+    Set-ItemProperty -Path $agbKey -Name "GamingPowerPlanPrevious" -Value $current -Type String
 }
 
-powercfg /setactive $guid
+# Core parking off (all cores stay available)
+powercfg /setacvalueindex $plan SUB_PROCESSOR 0cc5b647-c1df-4596-9299-d7a6a057d115 100
+powercfg /setacvalueindex $plan SUB_PROCESSOR 893de357-2a68-4d19-b2c0-0450e7a5abe7 100
+# The clock may still drop while idle; only the 100% ceiling matters for boost
+powercfg /setacvalueindex $plan SUB_PROCESSOR PROCTHROTTLEMIN 5
+powercfg /setacvalueindex $plan SUB_PROCESSOR PROCTHROTTLEMAX 100
+# PCI Express link power management off
+powercfg /setacvalueindex $plan SUB_PCIEXPRESS ee12f906-9904-4f08-9b03-ba8115ca4127 0
+# Screen and sleep: never, only while plugged in. Battery settings are left alone.
+powercfg /setacvalueindex $plan SUB_VIDEO VIDEOIDLE 0
+powercfg /setacvalueindex $plan SUB_SLEEP STANDBYIDLE 0
 
-# Disable CPU Core Parking (Min cores 100%, Max cores 100%)
-powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR 0cc5b647-c1df-4596-9299-d7a6a057d115 100
-powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR 893de357-2a68-4d19-b2c0-0450e7a5abe7 100
-
-# Allow dynamic idle scaling (5%) with full 100% max boost so Precision/Turbo Boost hits maximum single-core clocks
-powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN 5
-powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMAX 100
-
-# Disable PCI Express Link State Power Management (0 = Off)
-powercfg /setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ee12f906-9904-4f08-9b03-ba8115ca4127 0
-
-# Set Monitor and Sleep timeout to Never (0 = Nunca desligar tela / suspender)
-powercfg /change monitor-timeout-ac 0
-powercfg /change monitor-timeout-dc 0
-powercfg /change standby-timeout-ac 0
-powercfg /change standby-timeout-dc 0
-
-# Apply changes
-powercfg /setactive SCHEME_CURRENT
-
-Write-Host "AGB Ultimate Gaming Power Plan active with Core Parking disabled and screen/sleep set to Never."
+powercfg /setactive $plan
+if ($LASTEXITCODE -ne 0) { throw "Windows did not accept the AGB power plan" }

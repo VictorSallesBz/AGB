@@ -2,9 +2,12 @@
   "title": "Ultimate Performance Power Plan",
   "name": "ultimate-performance-plan",
   "risk": "caution",
-  "description": "Enables And Applies The Windows Ultimate Powerplan for better performance",
-  "deepDescription": "Enables the Ultimate Performance power plan by creating it if missing, retrieving its GUID, and activating it to maximize system responsiveness and performance by preventing power-saving limitations.",
+  "description": "Creates and activates a copy of the Windows Ultimate Performance plan. While plugged in, the screen and PC never sleep, and idle power use goes up.",
+  "deepDescription": "Copies the Ultimate Performance plan (or the best one available) under the name AGB Ultimate Performance and activates it. Undoing it returns to the plan you were using.",
   "recommended": true,
   "top": true,
-  "category": ["Performance", "Gaming"]
+  "category": [
+    "Performance",
+    "Gaming"
+  ]
 }

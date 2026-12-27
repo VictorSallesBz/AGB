@@ -2,9 +2,13 @@
   "title": "Optimize AMD Settings",
   "name": "optimize-amd-settings",
   "risk": "safe",
-  "modal": "This tweak optimizes AMD Radeon registry settings: disables ULPS to prevent clock drops and micro-stutters, enables AMD Shader Cache, configures Flip Queue Size for lower input lag, and increases TDR Delay.",
+  "modal": "Changes these AMD Radeon driver settings in the registry:\n- turns off ULPS, a low-power state that can cause stutters;\n- turns on the driver's shader cache;\n- shortens the frame queue to 1;\n- raises to 8 seconds the time Windows waits before restarting the driver.",
   "reversible": true,
-  "deepDescription": "Applies the following optimizations for AMD Radeon GPUs:\n\n- Disable ULPS (Ultra Low Power State) → Prevents GPU sleep lag and micro-stutters\n- Disable ULPS NA → Disables deep sleep on non-active adapters\n- Force Shader Cache (KMD_EnableShaderCache = 1) → Eliminates in-game shader compilation lag\n- Flip Queue Size → 1 (Reduces input lag and frame queuing delay)\n- TDR Delay → 8s (Prevents premature driver timeout crashes during heavy load)",
-  "category": ["Performance", "GPU", "Gaming"],
-  "description": "Optimizes AMD Radeon registry and driver settings to improve gaming performance and reduce stutters"
+  "deepDescription": "- ULPS (Ultra Low Power State): off\n- Driver shader cache: on\n- Flip queue: 1 frame\n- TDR delay: 8 seconds",
+  "category": [
+    "Performance",
+    "GPU",
+    "Gaming"
+  ],
+  "description": "Turns off ULPS, enables the driver's shader cache, shortens the frame queue and raises the GPU response timeout on AMD Radeon cards."
 }

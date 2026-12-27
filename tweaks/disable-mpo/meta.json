@@ -10,5 +10,5 @@
   "reversible": true,
   "risk": "safe",
   "restart": true,
-  "description": "Disables Windows Desktop Window Manager MPO to fix flickering, black screens, and micro-stutters on NVIDIA and AMD GPUs."
+  "description": "Turns off Windows MPO. Only worth it if you see flickering, black screens or stutters on NVIDIA or AMD GPUs."
 }

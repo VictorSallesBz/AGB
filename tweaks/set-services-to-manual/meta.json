@@ -2,9 +2,12 @@
   "title": "Set Services to Manual",
   "name": "set-services-to-manual",
   "risk": "caution",
-  "category": ["Performance", "Gaming"],
+  "category": [
+    "Performance",
+    "Gaming"
+  ],
   "recommended": true,
   "updatedversion": "2.21.1",
-  "description": "Sets various Windows services to Manual startup type to improve performance.",
-  "deepDescription": "Modifies the startup type of selected Windows services using Set-Service to disable or delay non-essential processes, reducing boot time, CPU usage, RAM consumption, and background activity for improved overall performance."
+  "description": "Sets dozens of Windows services to manual start, so they only run when needed. The gain on current PCs is usually small.",
+  "deepDescription": "Changes the startup type of a list of Windows services. The previous startup types are saved and restored when you undo it."
 }

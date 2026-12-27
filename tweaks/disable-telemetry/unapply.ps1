@@ -1,40 +1,38 @@
-
-# Registry cleanup (removes entries we added)
-$registrySettings = @(
-    "HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo\Enabled",
-    "HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy\TailoredExperiencesWithDiagnosticDataEnabled",
-    "HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy\HasAccepted",
-    "HKCU:\Software\Microsoft\Input\TIPC\Enabled",
-    "HKCU:\Software\Microsoft\InputPersonalization\RestrictImplicitInkCollection",
-    "HKCU:\Software\Microsoft\InputPersonalization\RestrictImplicitTextCollection",
-    "HKCU:\Software\Microsoft\InputPersonalization\TrainedDataStore\HarvestContacts",
-    "HKCU:\Software\Microsoft\Personalization\Settings\AcceptedPrivacyPolicy",
-    "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection\AllowTelemetry",
-    "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection\AllowTelemetry",
-    "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\Start_TrackProgs",
-    "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System\PublishUserActivities",
-    "HKCU:\Software\Microsoft\Siuf\Rules\NumberOfSIUFInPeriod"
+$cu = "HKCU:\Software\Microsoft"
+$added = @(
+    @("$cu\Windows\CurrentVersion\AdvertisingInfo", "Enabled"),
+    @("$cu\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled"),
+    @("$cu\Speech_OneCore\Settings\OnlineSpeechPrivacy", "HasAccepted"),
+    @("$cu\Input\TIPC", "Enabled"),
+    @("$cu\InputPersonalization", "RestrictImplicitInkCollection"),
+    @("$cu\InputPersonalization", "RestrictImplicitTextCollection"),
+    @("$cu\InputPersonalization\TrainedDataStore", "HarvestContacts"),
+    @("$cu\Personalization\Settings", "AcceptedPrivacyPolicy"),
+    @("$cu\Windows\CurrentVersion\Explorer\Advanced", "Start_TrackProgs"),
+    @("$cu\Siuf\Rules", "NumberOfSIUFInPeriod"),
+    @("$cu\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled"),
+    @("$cu\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-310093Enabled"),
+    @("$cu\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338389Enabled"),
+    @("HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection", "AllowTelemetry"),
+    @("HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry"),
+    @("HKLM:\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities"),
+    @("HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE", "DisablePrivacyExperience"),
+    @("HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE", "PrivacyConsentStatus"),
+    @("HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE", "DisablePrivacyExperience")
 )
-
-foreach ($reg in $registrySettings) {
-    Remove-ItemProperty -Path ($reg -replace '\\[^\\]+$','') -Name ($reg -split '\\')[-1] -ErrorAction SilentlyContinue
+foreach ($entry in $added) {
+    Remove-ItemProperty -Path $entry[0] -Name $entry[1] -ErrorAction SilentlyContinue
 }
 
-# Enable Defender Auto Sample Submission
-Set-MpPreference -SubmitSamplesConsent 1 -ErrorAction SilentlyContinue
+# Defender sample submission: back to what it was (1 = send safe samples, the Windows default)
+$samples = (Get-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "PreviousSamplesConsent" -ErrorAction SilentlyContinue).PreviousSamplesConsent
+if ($null -eq $samples) { $samples = 1 }
+Set-MpPreference -SubmitSamplesConsent $samples -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "PreviousSamplesConsent" -ErrorAction SilentlyContinue
 
-# Enable Connected User Experiences and Telemetry service
 Set-Service -Name diagtrack -StartupType Automatic -ErrorAction SilentlyContinue
 Start-Service -Name diagtrack -ErrorAction SilentlyContinue
-
-# Restore default telemetry level
-Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection" -Name "AllowTelemetry" -Value 1 -Type DWord -ErrorAction SilentlyContinue
-
-# Enable Windows Error Reporting Service
 Set-Service -Name WerSvc -StartupType Manual -ErrorAction SilentlyContinue
-Start-Service -Name WerSvc -ErrorAction SilentlyContinue
 
-# Reset SvcHostSplitThresholdInKB to default value
-Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control" -Name "SvcHostSplitThresholdInKB" -Value 399360 -Type DWord -ErrorAction SilentlyContinue
-
-Write-Output "Telemetry settings have been reverted to default."
+# Windows default: 3.5 GB
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control" -Name "SvcHostSplitThresholdInKB" -Value 0x380000 -Type DWord -ErrorAction SilentlyContinue

@@ -15,8 +15,7 @@ function Test-IsAdmin {
 }
 
 if (-not (Test-IsAdmin)) {
-    Write-Host "[AGB Debloat] Este script precisa ser executado como Administrador." -ForegroundColor Red
-    exit 1
+    throw "Este ajuste precisa ser executado como Administrador."
 }
 
 Add-Type -AssemblyName PresentationFramework
@@ -122,36 +121,26 @@ $recommendedApps = @(
     "Microsoft.MicrosoftSolitaireCollection",
     "Microsoft.MixedReality.Portal",
     "Microsoft.News",
-    "Microsoft.Office.OneNote",
     "Microsoft.Office.Sway",
     "Microsoft.OneConnect",
     "Microsoft.Print3D",
     "Microsoft.SkypeApp",
-    "Microsoft.Todos",
     "Microsoft.WindowsFeedbackHub",
     "Microsoft.WindowsMaps",
     "Microsoft.WindowsSoundRecorder",
     "Microsoft.XboxApp",
     "Microsoft.ZuneVideo",
     "MicrosoftTeams",
-    "MSTeams",
     "MicrosoftCorporationII.MicrosoftFamily",
     "Clipchamp.Clipchamp",
     "9P1J8S7CCWWT",
     "Amazon.com.Amazon",
-    "AmazonVideo.PrimeVideo",
-    "Disney",
-    "Duolingo-LearnLanguagesforFree",
     "Facebook",
     "FarmVille2CountryEscape",
     "Instagram",
-    "Netflix",
     "PandoraMediaInc.Pandora",
-    "Spotify",
     "Twitter",
     "TwitterUniversal",
-    "YouTube",
-    "Plex",
     "TikTok",
     "TuneInRadio",
     "king.com.BubbleWitch3Saga",
@@ -710,8 +699,7 @@ try {
         $selectedApps = Show-AppSelectionDialog
         
         if ($null -eq $selectedApps -or $selectedApps.Count -eq 0) {
-            Write-Host "Nenhum aplicativo foi selecionado. Operação cancelada." -ForegroundColor Yellow
-            exit 0
+            throw "AGB_CANCELLED"
         }
         
         Remove-SelectedApps -AppsToRemove $selectedApps
@@ -801,6 +789,5 @@ try {
     }
 }
 catch {
-    Write-Host "Erro durante o processo de debloat: $_" -ForegroundColor Red
-    exit 1
+    throw
 }

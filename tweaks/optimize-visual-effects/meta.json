@@ -8,5 +8,5 @@
   "recommended": false,
   "reversible": true,
   "risk": "safe",
-  "description": "Disables heavy window animations and shadows while keeping crisp font smoothing."
+  "description": "Turns off Windows animations and shadows, keeping smooth fonts and window contents while dragging."
 }

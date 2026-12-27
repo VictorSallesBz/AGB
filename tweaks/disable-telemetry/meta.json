@@ -6,7 +6,10 @@
   "addedversion": "2.14.0",
   "updatedversion": "2.21.1",
   "top": true,
-  "description": "Disables Windows telemetry and data collection for improved privacy and performance.",
-  "deepDescription": "Disables Windows telemetry by modifying registry keys to prevent background diagnostic data collection and reporting.",
-  "category": ["Privacy", "Performance"]
+  "description": "Turns off diagnostic data, the DiagTrack service, Windows error reports and Defender's automatic sample submission.",
+  "deepDescription": "Sets the diagnostic data policies to the minimum, disables the DiagTrack and Windows Error Reporting services, turns off advertising ID and typing data collection, and stops Defender from sending file samples automatically.",
+  "category": [
+    "Privacy",
+    "Performance"
+  ]
 }

@@ -2,8 +2,11 @@
   "title": "Disable Copilot",
   "name": "disable-copilot",
   "risk": "safe",
-  "category": ["Performance", "Privacy"],
+  "category": [
+    "Performance",
+    "Privacy"
+  ],
   "recommended": true,
-  "description": "Removes Microsoft's Copilot feature. (will fail if copilot is not installed)",
+  "description": "Removes the Microsoft Copilot app and blocks the assistant through Windows policy.",
   "deepDescription": "Finds and removes all installed Microsoft Copilot-related AppX packages for all users by filtering package names with 'Microsoft.Copilot'"
 }

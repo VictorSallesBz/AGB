@@ -2,9 +2,12 @@
   "title": "Optimize Network Settings",
   "name": "optimize-network-settings",
   "risk": "safe",
-  "category": ["Network", "Gaming"],
+  "category": [
+    "Network",
+    "Gaming"
+  ],
   "restart": true,
   "updatedversion": "2.9.0",
-  "description": "Changes various Windows settings to improve network latency and speeds.",
-  "deepDescription": "Applies a comprehensive set of netsh TCP/IP tweaks to disable latency-inducing features, enable fast open, offload networking tasks to hardware, fine-tune congestion control, and set optimal MTU, all to maximize speed, reduce CPU load, and improve responsiveness for gaming and high-performance internet use."
+  "description": "Turns off Nagle's algorithm, network card power saving and the network limit during media playback, and tunes TCP options. Helps most in games that use TCP.",
+  "deepDescription": "Sets TcpAckFrequency and TCPNoDelay on each network interface, turns TCP Fast Open and receive-side scaling on, removes the bandwidth reserved for QoS and the multimedia network limit, and turns off Energy Efficient Ethernet and Green Ethernet when the card offers them."
 }

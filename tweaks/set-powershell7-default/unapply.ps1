@@ -1,23 +1,12 @@
-$targetTerminalName = "Windows PowerShell"
-
-if (-not (Get-Command "wt" -ErrorAction SilentlyContinue)) {
-    Write-Host "Windows Terminal not installed. Exiting..."
-    exit
+$file = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
+if (-not (Test-Path $file)) { throw "Windows Terminal was not found, or was never opened on this computer" }
+$settings = [IO.File]::ReadAllText($file) | ConvertFrom-Json -ErrorAction Stop
+$agbKey = "HKCU:\Software\AGB"
+$target = (Get-ItemProperty -Path $agbKey -Name "PreviousTerminalProfile" -ErrorAction SilentlyContinue).PreviousTerminalProfile
+if (-not $target) {
+    $target = ($settings.profiles.list | Where-Object { $_.name -eq "Windows PowerShell" } | Select-Object -First 1).guid
 }
-
-$settingsPath = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
-if (-not (Test-Path -Path $settingsPath)) {
-    Write-Host "Windows Terminal settings.json not found."
-    exit
-}
-
-$settingsContent = Get-Content -Path $settingsPath | ConvertFrom-Json
-$ps5Profile = $settingsContent.profiles.list | Where-Object { $_.name -eq $targetTerminalName }
-
-if ($ps5Profile) {
-    $settingsContent.defaultProfile = $ps5Profile.guid
-    $settingsContent | ConvertTo-Json -Depth 100 | Set-Content -Path $settingsPath
-    Write-Host "Default profile reverted to PowerShell 5"
-} else {
-    Write-Host "No Windows PowerShell profile found."
-}
+if (-not $target) { throw "No other profile was found in Windows Terminal" }
+$settings | Add-Member -NotePropertyName defaultProfile -NotePropertyValue $target -Force
+[IO.File]::WriteAllText($file, ($settings | ConvertTo-Json -Depth 100))
+Remove-ItemProperty -Path $agbKey -Name "PreviousTerminalProfile" -ErrorAction SilentlyContinue

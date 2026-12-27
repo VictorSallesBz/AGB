@@ -42,6 +42,7 @@ import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Tweak } from "@/types/index"
 import { translateTweakMessage } from "@/lib/tweakMessages"
+import { listedTweaks } from "@/lib/retiredTweaks"
 import { planFor, type TweakPlan } from "@/lib/tweakPlan"
 import { fpsEffect, tweakCaution } from "@/lib/tweakCautions"
 import PlanModal from "@/components/PlanModal"
@@ -64,8 +65,12 @@ function CautionBox({ name, className = "" }: { name: string; className?: string
 
 function Tweaks() {
   const { t, language } = useLanguageStore()
-  const [tweaks, setTweaks] = useState<Tweak[]>([])
+  const [allTweaks, setAllTweaks] = useState<Tweak[]>([])
   const [toggleStates, setToggleStates] = useState<Record<string, boolean>>({})
+  const tweaks = useMemo(
+    () => listedTweaks(allTweaks, (name) => !!toggleStates[name]),
+    [allTweaks, toggleStates],
+  )
   const [pendingTweaks, setPendingTweaks] = useState<Record<string, boolean>>({})
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
@@ -193,7 +198,12 @@ function Tweaks() {
           language === "pt" ? "Importar perfil" : "Import profile",
           wanted.filter((name: string) => {
             const tweak = tweaks.find((t) => t.name === name)
-            return tweak && tweak.reversible !== false && isTweakCompatible(tweak).compatible
+            return (
+              tweak &&
+              !tweak.retired &&
+              tweak.reversible !== false &&
+              isTweakCompatible(tweak).compatible
+            )
           }),
           Object.keys(toggleStates).filter((name) => toggleStates[name]),
           await invoke({ channel: "tweak:applied-by-agb" }),
@@ -229,7 +239,7 @@ function Tweaks() {
       const fetchedTweaks = await invoke({
         channel: "tweaks:fetch",
       })
-      setTweaks(fetchedTweaks)
+      setAllTweaks(fetchedTweaks)
     } catch (error) {
       console.error("Error fetching tweaks:", error)
       log.error("Error fetching tweaks:", error)

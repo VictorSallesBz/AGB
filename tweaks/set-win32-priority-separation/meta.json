@@ -1,5 +1,6 @@
 {
   "name": "set-win32-priority-separation",
+  "retired": true,
   "title": "Set Win32 Priority Separation",
   "risk": "safe",
   "deepDescription": "Sets Win32PrioritySeparation to 38 (0x26): short, variable time slices with extra time for the foreground program, which is how desktop Windows behaves by default.",

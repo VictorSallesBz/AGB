@@ -1,6 +1,10 @@
 /** Messages written by the tweak scripts and the main process, which are in English. */
 const PT: [pattern: RegExp, text: string][] = [
   [/This tweak requires a dedicated GPU/, "Este ajuste requer uma placa de vídeo dedicada"],
+  [
+    /This tweak was retired and can only be undone/,
+    "Este ajuste foi aposentado e só pode ser desfeito",
+  ],
   [/This tweak is only for NVIDIA GPUs/, "Este ajuste é só para placas NVIDIA"],
   [/This tweak is only for AMD Radeon GPUs/, "Este ajuste é só para placas AMD Radeon"],
   [

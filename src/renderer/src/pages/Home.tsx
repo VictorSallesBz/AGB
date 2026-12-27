@@ -43,6 +43,7 @@ import {
   getFilteredProfileTweaks,
   isProfileFullyActive,
 } from "@/lib/profileUtils"
+import { listedTweaks } from "@/lib/retiredTweaks"
 import { tweakCaution } from "@/lib/tweakCautions"
 
 const PROFILES = [
@@ -100,7 +101,6 @@ const PROFILES = [
       "disable-usb-selective-suspend",
       "disable-fast-startup",
       "optimize-ntfs",
-      "set-win32-priority-separation",
       "enable-optimization-for-windowed-games",
     ],
   },
@@ -133,7 +133,6 @@ const PROFILES = [
       "disable-usb-selective-suspend",
       "disable-fast-startup",
       "optimize-ntfs",
-      "set-win32-priority-separation",
       "enable-optimization-for-windowed-games",
       "set-services-to-manual",
       "disable-background-ms-store-apps",
@@ -739,7 +738,7 @@ function Home(): React.ReactElement {
             items={[
               {
                 label: t("availableTweaks"),
-                value: `${tweakInfo.length} ${language === "pt" ? "Ajustes" : "Tweaks"}`,
+                value: `${listedTweaks(tweakInfo, (name) => activeTweaks.includes(name)).length} ${language === "pt" ? "Ajustes" : "Tweaks"}`,
               },
               {
                 label: t("activeTweaks"),

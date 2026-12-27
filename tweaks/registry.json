@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27T18:34:22.418Z",
+  "version": "2026-12-27T23:48:22.845Z",
   "tweaks": [
     {
       "id": "24-hour-clock",
@@ -120,19 +120,6 @@
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-core-isolation/meta.json"
     },
     {
-      "id": "disable-defender-rtp",
-      "title": "Disable Defender RTP",
-      "description": "Disables continuous background scans by Microsoft Defender to free up disk and CPU usage.",
-      "category": [
-        "Performance",
-        "General"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-defender-rtp",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-defender-rtp/meta.json"
-    },
-    {
       "id": "disable-delivery-optimization",
       "title": "Disable Delivery Optimization (P2P Updates)",
       "description": "Stops Windows from using your upload bandwidth to distribute Windows Updates to other PCs on the internet.",
@@ -250,19 +237,6 @@
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-lockscreen-tips/meta.json"
     },
     {
-      "id": "disable-memory-compression",
-      "title": "Disable Memory Compression",
-      "description": "Stops Windows from compressing idle memory pages in the background, reducing CPU overhead during gaming.",
-      "category": [
-        "Performance",
-        "Gaming"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-memory-compression",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-memory-compression/meta.json"
-    },
-    {
       "id": "disable-mouse-acceleration",
       "title": "Disable Mouse Acceleration",
       "description": "Removes pointer acceleration for consistent, pixel-perfect 1:1 aiming in games.",
@@ -288,20 +262,6 @@
       "reversible": true,
       "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-mpo",
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-mpo/meta.json"
-    },
-    {
-      "id": "disable-rdp-warnings",
-      "title": "Disable RDP Warnings for Unsigned Files",
-      "description": "Suppresses Windows security warnings when opening unsigned Remote Desktop (.rdp) files.",
-      "category": [
-        "General",
-        "Privacy"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "addedversion": "2.19.0",
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-rdp-warnings",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-rdp-warnings/meta.json"
     },
     {
       "id": "disable-windows-recall",
@@ -385,19 +345,6 @@
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-telemetry/meta.json"
     },
     {
-      "id": "disable-teredo",
-      "title": "Disable Teredo IPv6 Tunneling",
-      "description": "Disables legacy Teredo IPv6 tunneling that can add network latency on some routers.",
-      "category": [
-        "Network",
-        "Gaming"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-teredo",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-teredo/meta.json"
-    },
-    {
       "id": "disable-usb-selective-suspend",
       "title": "Disable USB Selective Suspend",
       "description": "Prevents Windows from suspending USB ports and wireless dongles, eliminating wake-up lag on mice and keyboards.",
@@ -409,20 +356,6 @@
       "reversible": true,
       "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-usb-selective-suspend",
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-usb-selective-suspend/meta.json"
-    },
-    {
-      "id": "disable-wifi-sense",
-      "title": "Disable Wifi Sense",
-      "description": "Blocks Wi-Fi Sense, which joined open networks on its own. Microsoft removed it in Windows 10 1803, so this only matters on older versions.",
-      "category": [
-        "Privacy",
-        "Network",
-        "General"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-wifi-sense",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-wifi-sense/meta.json"
     },
     {
       "id": "disable-xbox-services",
@@ -797,18 +730,6 @@
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/set-services-to-manual/meta.json"
     },
     {
-      "id": "set-win32-priority-separation",
-      "title": "Set Win32 Priority Separation",
-      "description": "Makes sure the foreground program gets more CPU time. This is already the Windows default; it only changes something if another optimizer altered the value.",
-      "category": [
-        "Performance"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#set-win32-priority-separation",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/set-win32-priority-separation/meta.json"
-    },
-    {
       "id": "show-file-extensions",
       "title": "Show File Extensions",
       "description": "Displays real file extensions (.exe, .bat, .jpg, etc.) in File Explorer.",
@@ -846,19 +767,6 @@
       "reversible": true,
       "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#show-seconds-in-taskbar-clock",
       "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/show-seconds-in-system-clock/meta.json"
-    },
-    {
-      "id": "ultimate-performance-plan",
-      "title": "Ultimate Performance Power Plan",
-      "description": "Creates and activates a copy of the Windows Ultimate Performance plan. While plugged in, the screen and PC never sleep, and idle power use goes up.",
-      "category": [
-        "Performance",
-        "Gaming"
-      ],
-      "recommended": true,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#ultimate-performance-plan",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/ultimate-performance-plan/meta.json"
     },
     {
       "id": "wpbt",

@@ -1,5 +1,6 @@
 {
   "name": "disable-rdp-warnings",
+  "retired": true,
   "title": "Disable RDP Warnings for Unsigned Files",
   "risk": "caution",
   "description": "Suppresses Windows security warnings when opening unsigned Remote Desktop (.rdp) files.",

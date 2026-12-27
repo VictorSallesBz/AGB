@@ -72,6 +72,7 @@ export interface Tweak {
   reversible?: boolean
   warning?: string
   recommended?: boolean
+  retired?: boolean
   addedversion?: string
   updatedversion?: string
   risk?: "safe" | "risky" | "caution"
@@ -87,5 +88,6 @@ export interface TweakMeta {
   author?: string
   version?: string
   recommended?: boolean
+  retired?: boolean
   warning?: string
 }

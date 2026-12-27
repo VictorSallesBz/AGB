@@ -810,7 +810,7 @@ function Debloat() {
                       <div className="flex items-center justify-end gap-3">
                         {item.protectedReason ? (
                           <span
-                            className="text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium"
+                            className="text-xs px-2 py-0.5 rounded whitespace-nowrap bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium"
                             title={
                               language === "pt"
                                 ? `Protegido (${item.protectedReason})`

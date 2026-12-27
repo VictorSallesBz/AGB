@@ -1,6 +1,7 @@
 {
   "title": "Disable Wifi Sense",
   "name": "disable-wifi-sense",
+  "retired": true,
   "risk": "safe",
   "category": [
     "Privacy",

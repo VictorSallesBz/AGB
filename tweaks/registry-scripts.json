@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27T18:34:22.418Z",
+  "version": "2026-12-27T23:48:22.845Z",
   "tweaks": [
     {
       "id": "24-hour-clock",
@@ -156,23 +156,6 @@
       }
     },
     {
-      "id": "disable-defender-rtp",
-      "title": "Disable Defender RTP",
-      "description": "Disables continuous background scans by Microsoft Defender to free up disk and CPU usage.",
-      "category": [
-        "Performance",
-        "General"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-defender-rtp",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-defender-rtp/meta.json",
-      "scripts": {
-        "apply": "# With Tamper Protection on (the Windows default) Defender ignores every change made by a program\nif ((Get-MpComputerStatus -ErrorAction SilentlyContinue).IsTamperProtected) {\n    throw \"Tamper Protection is on. Turn it off in Windows Security > Virus & threat protection > Manage settings, then try again.\"\n}\nSet-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue\n$policyPath = \"HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection\"\nif (-not (Test-Path $policyPath)) { New-Item -Path $policyPath -Force | Out-Null }\nSet-ItemProperty -Path $policyPath -Name \"DisableRealtimeMonitoring\" -Type DWord -Value 1\n",
-        "unapply": "try {\n    Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction SilentlyContinue\n    \n    $policyPath = \"HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection\"\n    if (Test-Path $policyPath) {\n        Set-ItemProperty -Path $policyPath -Name \"DisableRealtimeMonitoring\" -Type DWord -Value 0 -Force -ErrorAction SilentlyContinue\n    }\n    \n    Write-Host \"Defender Real-Time Protection re-enabled successfully.\" -ForegroundColor Green\n} catch {\n    Write-Host \"Failed to re-enable Defender RTP: $_\" -ForegroundColor Red\n}"
-      }
-    },
-    {
       "id": "disable-delivery-optimization",
       "title": "Disable Delivery Optimization (P2P Updates)",
       "description": "Stops Windows from using your upload bandwidth to distribute Windows Updates to other PCs on the internet.",
@@ -326,23 +309,6 @@
       }
     },
     {
-      "id": "disable-memory-compression",
-      "title": "Disable Memory Compression",
-      "description": "Stops Windows from compressing idle memory pages in the background, reducing CPU overhead during gaming.",
-      "category": [
-        "Performance",
-        "Gaming"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-memory-compression",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-memory-compression/meta.json",
-      "scripts": {
-        "apply": "Disable-MMAgent -MemoryCompression -ErrorAction Stop\nif (-not (Test-Path \"HKLM:\\SOFTWARE\\AGB\")) { New-Item -Path \"HKLM:\\SOFTWARE\\AGB\" -Force | Out-Null }\nSet-ItemProperty -Path \"HKLM:\\SOFTWARE\\AGB\" -Name \"DisableMemoryCompression\" -Value 1 -Type DWord\n",
-        "unapply": "Enable-MMAgent -MemoryCompression -ErrorAction Stop\nRemove-ItemProperty -Path \"HKLM:\\SOFTWARE\\AGB\" -Name \"DisableMemoryCompression\" -ErrorAction SilentlyContinue\n"
-      }
-    },
-    {
       "id": "disable-mouse-acceleration",
       "title": "Disable Mouse Acceleration",
       "description": "Removes pointer acceleration for consistent, pixel-perfect 1:1 aiming in games.",
@@ -375,24 +341,6 @@
       "scripts": {
         "apply": "$dwmPath = \"HKLM:\\SOFTWARE\\Microsoft\\Windows\\Dwm\"\r\nif (-not (Test-Path $dwmPath)) {\r\n    New-Item -Path $dwmPath -Force -ErrorAction Stop | Out-Null\r\n}\r\nSet-ItemProperty -Path $dwmPath -Name \"OverlayTestMode\" -Value 5 -Type DWord -Force -ErrorAction Stop\r\nWrite-Host \"MPO disabled successfully (OverlayTestMode = 5).\"\r\n",
         "unapply": "Remove-ItemProperty -Path \"HKLM:\\SOFTWARE\\Microsoft\\Windows\\Dwm\" -Name \"OverlayTestMode\" -ErrorAction SilentlyContinue\r\nWrite-Host \"MPO restored to default.\"\r\n"
-      }
-    },
-    {
-      "id": "disable-rdp-warnings",
-      "title": "Disable RDP Warnings for Unsigned Files",
-      "description": "Suppresses Windows security warnings when opening unsigned Remote Desktop (.rdp) files.",
-      "category": [
-        "General",
-        "Privacy"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "addedversion": "2.19.0",
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-rdp-warnings",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-rdp-warnings/meta.json",
-      "scripts": {
-        "apply": "$path = \"HKLM:\\Software\\Policies\\Microsoft\\Windows NT\\Terminal Services\\Client\"\nif (-not (Test-Path $path)) {\n    New-Item -Path $path -Force -ErrorAction SilentlyContinue | Out-Null\n}\nSet-ItemProperty -Path $path -Name \"RedirectionWarningDialogVersion\" -Value 1 -Type DWord -ErrorAction SilentlyContinue\n\n$termClient = \"HKCU:\\Software\\Microsoft\\Terminal Server Client\"\nif (-not (Test-Path $termClient)) {\n    New-Item -Path $termClient -Force -ErrorAction SilentlyContinue | Out-Null\n}\nSet-ItemProperty -Path $termClient -Name \"AuthenticationLevelOverride\" -Value 0 -Type DWord -ErrorAction SilentlyContinue\n\nWrite-Host \"RDP security warnings disabled successfully.\" -ForegroundColor Green\n",
-        "unapply": "$path = \"HKLM:\\Software\\Policies\\Microsoft\\Windows NT\\Terminal Services\\Client\"\nif (Test-Path $path) {\n    Remove-ItemProperty -Path $path -Name \"RedirectionWarningDialogVersion\" -ErrorAction SilentlyContinue\n}\n\n$termClient = \"HKCU:\\Software\\Microsoft\\Terminal Server Client\"\nif (Test-Path $termClient) {\n    Remove-ItemProperty -Path $termClient -Name \"AuthenticationLevelOverride\" -ErrorAction SilentlyContinue\n}\n\nWrite-Host \"RDP security warnings re-enabled successfully.\" -ForegroundColor Green\n"
       }
     },
     {
@@ -501,23 +449,6 @@
       }
     },
     {
-      "id": "disable-teredo",
-      "title": "Disable Teredo IPv6 Tunneling",
-      "description": "Disables legacy Teredo IPv6 tunneling that can add network latency on some routers.",
-      "category": [
-        "Network",
-        "Gaming"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-teredo",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-teredo/meta.json",
-      "scripts": {
-        "apply": "netsh interface teredo set state disabled | Out-Null\nif ($LASTEXITCODE -ne 0) { throw \"netsh could not disable Teredo (code $LASTEXITCODE)\" }\nif (-not (Test-Path \"HKLM:\\SOFTWARE\\AGB\")) { New-Item -Path \"HKLM:\\SOFTWARE\\AGB\" -Force | Out-Null }\nSet-ItemProperty -Path \"HKLM:\\SOFTWARE\\AGB\" -Name \"DisableTeredo\" -Value 1 -Type DWord\n",
-        "unapply": "netsh interface teredo set state default | Out-Null\nif ($LASTEXITCODE -ne 0) { throw \"netsh could not restore Teredo (code $LASTEXITCODE)\" }\nRemove-ItemProperty -Path \"HKLM:\\SOFTWARE\\AGB\" -Name \"DisableTeredo\" -ErrorAction SilentlyContinue\n"
-      }
-    },
-    {
       "id": "disable-usb-selective-suspend",
       "title": "Disable USB Selective Suspend",
       "description": "Prevents Windows from suspending USB ports and wireless dongles, eliminating wake-up lag on mice and keyboards.",
@@ -532,24 +463,6 @@
       "scripts": {
         "apply": "powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0\r\npowercfg /setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0\r\npowercfg /setactive SCHEME_CURRENT\r\nif (-not (Test-Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USB\")) { New-Item -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USB\" -Force | Out-Null }\r\nSet-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USB\" -Name \"DisableSelectiveSuspend\" -Value 1 -Type DWord -ErrorAction SilentlyContinue\r\nWrite-Host \"USB Selective Suspend disabled.\"\r\n",
         "unapply": "powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 1\r\npowercfg /setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 1\r\npowercfg /setactive SCHEME_CURRENT\r\nSet-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USB\" -Name \"DisableSelectiveSuspend\" -Value 0 -Type DWord -ErrorAction SilentlyContinue\r\nWrite-Host \"USB Selective Suspend restored.\"\r\n"
-      }
-    },
-    {
-      "id": "disable-wifi-sense",
-      "title": "Disable Wifi Sense",
-      "description": "Blocks Wi-Fi Sense, which joined open networks on its own. Microsoft removed it in Windows 10 1803, so this only matters on older versions.",
-      "category": [
-        "Privacy",
-        "Network",
-        "General"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#disable-wifi-sense",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/disable-wifi-sense/meta.json",
-      "scripts": {
-        "apply": "# Recent Windows installations do not have these keys\n$wifi = \"HKLM:\\SOFTWARE\\Microsoft\\PolicyManager\\default\\WiFi\"\nforeach ($policy in \"AllowWiFiHotSpotReporting\", \"AllowAutoConnectToWiFiSenseHotspots\") {\n    if (-not (Test-Path \"$wifi\\$policy\")) { New-Item -Path \"$wifi\\$policy\" -Force | Out-Null }\n    Set-ItemProperty -Path \"$wifi\\$policy\" -Name \"Value\" -Type DWord -Value 0\n}\n",
-        "unapply": "$wifi = \"HKLM:\\SOFTWARE\\Microsoft\\PolicyManager\\default\\WiFi\"\nforeach ($policy in \"AllowWiFiHotSpotReporting\", \"AllowAutoConnectToWiFiSenseHotspots\") {\n    if (Test-Path \"$wifi\\$policy\") { Set-ItemProperty -Path \"$wifi\\$policy\" -Name \"Value\" -Type DWord -Value 1 }\n}\n"
       }
     },
     {
@@ -1037,22 +950,6 @@
       }
     },
     {
-      "id": "set-win32-priority-separation",
-      "title": "Set Win32 Priority Separation",
-      "description": "Makes sure the foreground program gets more CPU time. This is already the Windows default; it only changes something if another optimizer altered the value.",
-      "category": [
-        "Performance"
-      ],
-      "recommended": false,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#set-win32-priority-separation",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/set-win32-priority-separation/meta.json",
-      "scripts": {
-        "apply": "Set-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl\" -Name \"Win32PrioritySeparation\" -Type DWord -Value 38",
-        "unapply": "Set-ItemProperty -Path \"HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl\" -Name \"Win32PrioritySeparation\" -Type DWord -Value 2\n"
-      }
-    },
-    {
       "id": "show-file-extensions",
       "title": "Show File Extensions",
       "description": "Displays real file extensions (.exe, .bat, .jpg, etc.) in File Explorer.",
@@ -1101,23 +998,6 @@
       "scripts": {
         "apply": "Set-ItemProperty -Path \"HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" -Name \"ShowSecondsInSystemClock\" -Type DWord -Value 1\nRestart-Explorer\n",
         "unapply": "Set-ItemProperty -Path \"HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" -Name \"ShowSecondsInSystemClock\" -Type DWord -Value 0\nRestart-Explorer\n"
-      }
-    },
-    {
-      "id": "ultimate-performance-plan",
-      "title": "Ultimate Performance Power Plan",
-      "description": "Creates and activates a copy of the Windows Ultimate Performance plan. While plugged in, the screen and PC never sleep, and idle power use goes up.",
-      "category": [
-        "Performance",
-        "Gaming"
-      ],
-      "recommended": true,
-      "reversible": true,
-      "docsurl": "https://github.com/VictorSallesBz/AGB/blob/main/README.md#ultimate-performance-plan",
-      "source": "https://github.com/VictorSallesBz/AGB/blob/main/tweaks/ultimate-performance-plan/meta.json",
-      "scripts": {
-        "apply": "# Creates a separate power plan, so the plans you already have are never modified.\n$guidRegex = '[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}'\n$agbKey = \"HKLM:\\SOFTWARE\\AGB\"\nif (-not (Test-Path $agbKey)) { New-Item -Path $agbKey -Force | Out-Null }\n\n$current = if ((powercfg /getactivescheme | Out-String) -match $guidRegex) { $matches[0] }\n$plan = (Get-ItemProperty -Path $agbKey -Name \"UltimatePowerPlan\" -ErrorAction SilentlyContinue).UltimatePowerPlan\nif (-not $plan -or -not (powercfg /list | Select-String -SimpleMatch $plan)) {\n    $plan = $null\n    # Ultimate Performance, High performance, Balanced: not every PC has all three.\n    foreach ($base in \"e9a42b02-d5df-448d-aa00-03f14749eb61\", \"8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c\", \"381b4222-f694-41f0-9685-ff5bb260df2e\") {\n        if ((powercfg /duplicatescheme $base 2>&1 | Out-String) -match $guidRegex) {\n            $plan = $matches[0]\n            break\n        }\n    }\n    if (-not $plan) { throw \"Windows did not allow creating a power plan\" }\n    powercfg /changename $plan \"AGB Ultimate Performance\" \"Created by AGB\" | Out-Null\n}\nSet-ItemProperty -Path $agbKey -Name \"UltimatePowerPlan\" -Value $plan -Type String\n# Coming from AGB's other plan, the one to go back to is still the user's own\n$other = Get-ItemProperty -Path $agbKey -ErrorAction SilentlyContinue\nif ($current -and $current -eq $other.GamingPowerPlan) { $current = $other.GamingPowerPlanPrevious }\nif ($current -and $current -ne $plan) {\n    Set-ItemProperty -Path $agbKey -Name \"UltimatePowerPlanPrevious\" -Value $current -Type String\n}\n\n# Screen and sleep: never, only while plugged in. Battery settings are left alone.\npowercfg /setacvalueindex $plan SUB_VIDEO VIDEOIDLE 0\npowercfg /setacvalueindex $plan SUB_SLEEP STANDBYIDLE 0\n\npowercfg /setactive $plan\nif ($LASTEXITCODE -ne 0) { throw \"Windows did not accept the Ultimate Performance plan\" }\n",
-        "unapply": "$agbKey = \"HKLM:\\SOFTWARE\\AGB\"\n$saved = Get-ItemProperty -Path $agbKey -ErrorAction SilentlyContinue\n$plan = $saved.UltimatePowerPlan\n$previous = $saved.UltimatePowerPlanPrevious\nif (-not $previous -or -not (powercfg /list | Select-String -SimpleMatch $previous)) {\n    $previous = \"381b4222-f694-41f0-9685-ff5bb260df2e\" # Balanced, the Windows default\n}\n# Another plan may have been chosen in the meantime\nif (-not $plan -or (powercfg /getactivescheme | Out-String) -like \"*$plan*\") {\n    powercfg /setactive $previous\n    if ($LASTEXITCODE -ne 0) { throw \"Windows did not accept the previous power plan ($previous)\" }\n}\nif ($plan) { powercfg /delete $plan | Out-Null }\nRemove-ItemProperty -Path $agbKey -Name \"UltimatePowerPlan\" -ErrorAction SilentlyContinue\nRemove-ItemProperty -Path $agbKey -Name \"UltimatePowerPlanPrevious\" -ErrorAction SilentlyContinue\n"
       }
     },
     {

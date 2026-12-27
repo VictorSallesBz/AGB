@@ -1,6 +1,7 @@
 {
   "title": "Disable Memory Compression",
   "name": "disable-memory-compression",
+  "retired": true,
   "category": [
     "Performance",
     "Gaming"

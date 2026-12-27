@@ -1,6 +1,7 @@
 {
   "title": "Disable Defender RTP",
   "name": "disable-defender-rtp",
+  "retired": true,
   "risk": "risky",
   "category": [
     "Performance",

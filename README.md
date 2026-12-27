@@ -4,7 +4,7 @@ Otimizador gratuito e de código aberto para **Windows 10 e Windows 11**, feito 
 
 [![Versão](https://img.shields.io/badge/Versão-1.1.0-10b981?style=for-the-badge)](https://github.com/VictorSallesBz/AGB/releases/latest)
 [![Baixar Instalador](https://img.shields.io/badge/Download-Instalador_.EXE-2563eb?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.0-setup.exe)
-[![Ajustes](https://img.shields.io/badge/Ajustes-66_Tweaks-6366f1?style=for-the-badge)](#manual-completo-dos-66-ajustes)
+[![Ajustes](https://img.shields.io/badge/Ajustes-59_Tweaks-6366f1?style=for-the-badge)](#manual-completo-dos-ajustes)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB)
 [![Discord](https://img.shields.io/badge/Discord-Comunidade_AGB-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/b3HekDzKGS)
 [![Apoiar](https://img.shields.io/badge/Ko--fi-Apoiar_o_Projeto-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/victorsalles)
@@ -41,14 +41,15 @@ O AGB é gratuito e mantido de forma independente. Se o programa ajudou a melhor
   - [7. Gerenciador e Benchmark de DNS](#7-gerenciador-e-benchmark-de-dns)
   - [8. Configurações, Apoio e Reporte de Bugs](#8-configurações-apoio-e-reporte-de-bugs)
   - [9. Desempenho (Check-up e Medidor de FPS)](#9-desempenho-check-up-e-medidor-de-fps)
-- [Índice dos 66 Ajustes](#índice-dos-66-ajustes)
-- [Manual Completo dos 66 Ajustes](#manual-completo-dos-66-ajustes)
+- [Índice dos Ajustes](#índice-dos-ajustes)
+- [Manual Completo dos Ajustes](#manual-completo-dos-ajustes)
+- [Ajustes Aposentados](#ajustes-aposentados)
 
 ---
 
 ## Sobre o AGB
 
-- **Código aberto e transparente:** todos os **66 ajustes** usam scripts PowerShell (`apply.ps1` e `unapply.ps1`) que você pode ler no repositório ou direto dentro do app pelo botão **Scripts**.
+- **Código aberto e transparente:** todos os **59 ajustes** usam scripts PowerShell (`apply.ps1` e `unapply.ps1`) que você pode ler no repositório ou direto dentro do app pelo botão **Scripts**.
 - **Fácil de reverter:** o AGB guarda os valores anteriores do registro e dos serviços antes de aplicar, e quase todos os ajustes podem ser desfeitos um por um na aba **Ajustes** ou todos juntos na aba **Restauração**.
 - **Manual integrado:** clicar em **Manual** em qualquer ajuste dentro do AGB abre este documento direto na explicação daquele item.
 
@@ -93,6 +94,8 @@ pnpm run dev
 
 ## Guia das Abas do Aplicativo
 
+> Os prints mostram a versão 1.1.0 em tela cheia com dados de exemplo. Os valores de hardware, FPS e latência não são medições nem promessa de resultado.
+
 ### 1. Painel (Home) e Perfis Rápidos
 
 ![Painel do AGB](images/screenshots/01-painel.png)
@@ -102,8 +105,8 @@ O Painel centraliza a visão geral da sua máquina e oferece otimização rápid
 - **Game Booster:** Durante a partida, usa o melhor plano de energia disponível e pausa a Pesquisa do Windows, os downloads de atualizações e as notificações. Ao desativar, tudo volta como estava.
 - **Perfis de Otimização Pré-Configurados:**
   - **Perfil Leve (9 ajustes):** Ideal para notebooks, PCs de trabalho ou quem busca estabilidade total com melhorias essenciais de resposta e privacidade.
-  - **Perfil Recomendado (17 ajustes):** Equilíbrio ideal para a maioria dos jogadores (inclusive CS2), reduzindo processos secundários e melhorando rede, USB e tempo de resposta sem sacrificar recursos comuns do Windows.
-  - **Perfil Agressivo (28 ajustes no perfil / 27 aplicados conforme sua GPU):** Focado em máximo FPS e latência mínima. Detecta automaticamente se sua placa de vídeo é **NVIDIA** ou **AMD** e aplica exclusivamente a otimização correspondente (`optimize-nvidia-settings` ou `optimize-amd-settings`).
+  - **Perfil Recomendado (16 ajustes):** Equilíbrio ideal para a maioria dos jogadores (inclusive CS2), reduzindo processos secundários e melhorando rede, USB e tempo de resposta sem sacrificar recursos comuns do Windows.
+  - **Perfil Agressivo (27 ajustes no perfil / 26 aplicados conforme sua GPU):** Focado em máximo FPS e latência mínima. Detecta automaticamente se sua placa de vídeo é **NVIDIA** ou **AMD** e aplica exclusivamente a otimização correspondente (`optimize-nvidia-settings` ou `optimize-amd-settings`).
 - **Avisos para o seu PC:** O AGB compara cada ajuste com o seu hardware. O que pode baixar o FPS ou causar travadinhas aparece com um aviso, e os casos mais prováveis ficam fora dos perfis (por exemplo, o plano de energia em Ryzen X3D de dois chips ou o HAGS em placas com até 6 GB).
 - **Botão "Ver ajustes" do Perfil:** Abre o modal detalhando todos os ajustes do perfil, se cada um já está **Ativo** ou **Desativado**, um botão **Manual** individual (que leva direto para a seção correspondente neste README) e o botão para aplicar todo o perfil com um clique.
 
@@ -113,7 +116,7 @@ O Painel centraliza a visão geral da sua máquina e oferece otimização rápid
 
 ![Aba Ajustes do AGB](images/screenshots/03-ajustes.png)
 
-Lista todos os **66 ajustes** disponíveis no AGB com controle total:
+Lista todos os **59 ajustes** disponíveis no AGB com controle total:
 - **Barra de Busca:** Filtra instantaneamente por nome, palavra-chave ou descrição.
 - **Filtros de Status e Categoria:** Alterne entre *Todos os Ajustes*, *Ativos*, *Inativos*, *Favoritos (★)* e categorias como *Desempenho*, *Jogos*, *Rede*, *Privacidade*, *Sistema*, *Aparência* e *GPU*.
 - **Favoritar:** fixa seus ajustes preferidos no topo da lista.
@@ -134,8 +137,6 @@ Dividida em três ferramentas essenciais:
 ![Aplicativos na Inicialização do Windows](images/screenshots/05b-aplicativos-inicializacao.png)
 
 ![Serviços de Terceiros (services.msc)](images/screenshots/05c-servicos-inicializacao.png)
-
-![Janela Debloat — Despoluir o Windows](images/screenshots/05d-debloat-janela.png)
 
 ### 4. Utilitários (16 Ferramentas)
 
@@ -224,6 +225,10 @@ Permite testar e aplicar servidores DNS nas placas de rede conectadas à interne
 
 ### 9. Desempenho (Check-up e Medidor de FPS)
 
+![Check-up do PC](images/screenshots/13-desempenho.png)
+
+![Medidor de FPS antes e depois](images/screenshots/14-medidor-fps.png)
+
 - **Check-up do PC:** procura o que costuma tirar mais FPS do que qualquer ajuste resolve: monitor abaixo da taxa máxima, cabo ligado na placa-mãe, RAM abaixo da velocidade dos pentes (XMP/EXPO), um só pente, Resizable BAR, conexão da placa de vídeo, driver de vídeo ausente, disco cheio, memória virtual e plano de energia. Só lê: não altera nada. Resizable BAR e conexão da placa são verificados apenas em placas NVIDIA.
 - **Medidor de FPS antes e depois:** mede 60 segundos do seu jogo e compara o FPS médio e o 1% mais lento antes e depois de um ajuste. Com pelo menos 3 medições de cada lado, diz se a diferença é real ou só a variação normal entre partidas.
 - **Como medir direito:** use sempre o mesmo trecho do jogo, mude um ajuste por vez e desligue o V-Sync e o limite de FPS.
@@ -232,7 +237,7 @@ O medidor usa o [PresentMon](https://github.com/GameTechDev/PresentMon), da Inte
 
 ---
 
-## Índice dos 66 Ajustes
+## Índice dos Ajustes
 
 Clique em qualquer item para ir direto até a explicação dele:
 
@@ -247,7 +252,6 @@ Clique em qualquer item para ir direto até a explicação dele:
 | [Desativar Sugestões e Apps Promocionais](#consumer-features) | `consumer-features` | Privacidade | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Microsoft Copilot](#disable-copilot) | `disable-copilot` | Desempenho, Privacidade | Baixo | Sim | Agressivo |
 | [Desativar Isolamento de Núcleo (HVCI)](#disable-core-isolation) | `disable-core-isolation` | Desempenho, Jogos (Gaming) | Médio | Sim | — |
-| [Desativar Proteção em Tempo Real do Defender](#disable-defender-rtp) | `disable-defender-rtp` | Desempenho, Geral | Alto | Sim | — |
 | [Desativar Delivery Optimization (Updates P2P)](#disable-delivery-optimization) | `disable-delivery-optimization` | Rede, Desempenho, Privacidade | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Pré-carregamento do Microsoft Edge](#disable-edge-pre-launching) | `disable-edge-pre-launching` | Sistema, Privacidade | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Inicialização Rápida (Fast Startup)](#disable-fast-startup) | `disable-fast-startup` | Sistema, Desempenho | Baixo | Sim | Recomendado, Agressivo |
@@ -257,19 +261,15 @@ Clique em qualquer item para ir direto até a explicação dele:
 | [Desativar Tela de Bloqueio](#disable-lockscreen) | `disable-lockscreen` | Aparência, Geral | Baixo | Sim | — |
 | [Desativar Desfoque da Tela de Bloqueio](#disable-lockscreen-blur) | `disable-lockscreen-blur` | Aparência, Geral | Baixo | Sim | — |
 | [Desativar Dicas na Tela de Bloqueio](#disable-lockscreen-tips) | `disable-lockscreen-tips` | Geral | Baixo | Sim | — |
-| [Desativar Compressão de Memória RAM](#disable-memory-compression) | `disable-memory-compression` | Desempenho, Jogos (Gaming) | Médio | Sim | — |
 | [Desativar Aceleração do Mouse (Entrada 1:1)](#disable-mouse-acceleration) | `disable-mouse-acceleration` | Desempenho, Jogos (Gaming) | Baixo | Sim | Leve, Recomendado, Agressivo |
 | [Desativar Multiplane Overlay (MPO)](#disable-mpo) | `disable-mpo` | Desempenho, Jogos (Gaming), GPU (Placa de Vídeo) | Baixo | Sim | — |
-| [Desativar Avisos de Segurança RDP](#disable-rdp-warnings) | `disable-rdp-warnings` | Geral, Privacidade | Médio | Sim | — |
 | [Desativar Windows Recall](#disable-windows-recall) | `disable-windows-recall` | Privacidade | Baixo | Sim | Agressivo |
 | [Desativar Armazenamento Reservado](#disable-reserved-storage) | `disable-reserved-storage` | Sistema, Desempenho | Baixo | Sim | — |
 | [Desativar Sugestões da Store na Busca](#disable-store-search-suggestions) | `disable-store-search-suggestions` | Aparência, Privacidade | Baixo | Sim | — |
 | [Desativar SysMain (Superfetch)](#disable-sysmain) | `disable-sysmain` | Desempenho, Sistema | Médio | Sim | — |
 | [Ocultar Pesquisa da Barra de Tarefas](#disable-taskbar-search) | `disable-taskbar-search` | Geral, Aparência | Baixo | Sim | — |
 | [Desativar Telemetria e Coleta de Dados](#disable-telemetry) | `disable-telemetry` | Privacidade, Desempenho | Baixo | Sim | Leve, Recomendado, Agressivo |
-| [Desativar Túnel IPv6 Teredo](#disable-teredo) | `disable-teredo` | Rede, Jogos (Gaming) | Médio | Sim | — |
 | [Desativar Suspensão Seletiva de USB](#disable-usb-selective-suspend) | `disable-usb-selective-suspend` | Desempenho, Jogos (Gaming) | Baixo | Sim | Recomendado, Agressivo |
-| [Desativar Sensor de Wi-Fi (Wi-Fi Sense)](#disable-wifi-sense) | `disable-wifi-sense` | Privacidade, Rede, Geral | Baixo | Sim | — |
 | [Desativar Serviços Xbox](#disable-xbox-services) | `disable-xbox-services` | Jogos (Gaming), Desempenho | Médio | Sim | — |
 | [Ativar Modo Escuro no Sistema](#enable-dark-mode) | `enable-dark-mode` | Geral, Aparência | Baixo | Sim | — |
 | [Ativar 'Finalizar Tarefa' no Botão Direito](#enable-end-task-right-click) | `enable-end-task-right-click` | Geral | Baixo | Sim | Leve, Recomendado, Agressivo |
@@ -298,16 +298,14 @@ Clique em qualquer item para ir direto até a explicação dele:
 | [Reverter Layout do Menu Iniciar e Ocultar Recomendações](#revert-start-menu-layout) | `revert-start-menu-layout` | Aparência, Geral | Baixo | Sim | — |
 | [Definir PowerShell 7 como Padrão](#set-powershell7-default) | `set-powershell7-default` | Geral | Baixo | Sim | — |
 | [Configurar Serviços Desnecessários para Manual](#set-services-to-manual) | `set-services-to-manual` | Desempenho, Jogos (Gaming) | Médio | Sim | Agressivo |
-| [Prioridade de CPU para Aplicativos em Foco](#set-win32-priority-separation) | `set-win32-priority-separation` | Desempenho | Baixo | Sim | Recomendado, Agressivo |
 | [Mostrar Extensões de Arquivo](#show-file-extensions) | `show-file-extensions` | Aparência, Geral | Baixo | Sim | — |
 | [Mostrar Arquivos e Pastas Ocultos](#show-hidden-files) | `show-hidden-files` | Aparência, Geral | Baixo | Sim | — |
 | [Mostrar Segundos no Relógio da Barra de Tarefas](#show-seconds-in-taskbar-clock) | `show-seconds-in-taskbar-clock` | Aparência, Geral | Baixo | Sim | — |
-| [Plano de Energia Desempenho Máximo](#ultimate-performance-plan) | `ultimate-performance-plan` | Desempenho, Jogos (Gaming) | Médio | Sim | — |
 | [Desativar WPBT (Bloatware da Placa-Mãe)](#wpbt) | `wpbt` | Privacidade | Médio | Sim | — |
 
 ---
 
-## Manual Completo dos 66 Ajustes
+## Manual Completo dos Ajustes
 
 > Cada ajuste abaixo tem uma âncora com seu ID. Ao clicar em **Manual** dentro do AGB, esta página abre direto no ajuste correspondente.
 
@@ -319,7 +317,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Altera o formato de exibição do relógio do Windows para 24 horas (ex: 14:00 em vez de 2:00 PM).
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -332,7 +330,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Configura planos e parâmetros avançados de energia via `powercfg`.
 - **Atenção:** Não use em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): impede o estacionamento de núcleos e pode baixar o FPS. Notebooks podem esquentar mais.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -344,7 +342,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Alinha os ícones e o botão iniciar da barra de tarefas para o lado esquerdo da tela como no Windows 10.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -357,7 +355,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Remove ou ajusta pacotes UWP / arquivos residuais.
 - **Uso:** Evite se você usa **PC Game Pass** ou jogos da Microsoft Store que dependem dos serviços Xbox.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -369,7 +367,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Adiciona informações técnicas completas e código legível à Tela Azul da Morte (BSOD).
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -381,7 +379,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Impede que aplicativos da Microsoft Store fiquem rodando em segundo plano consumindo CPU e RAM.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -396,7 +394,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 - **Atenção:** Alguns aplicativos padrão podem ficar inacessíveis.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -408,7 +406,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Remove o aplicativo Microsoft Copilot e bloqueia o assistente por política do Windows.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Remove ou ajusta pacotes UWP / arquivos residuais.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -422,21 +420,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 - **Atenção:** Reduz a segurança do Windows. Não use se você joga na FACEIT, na GamersClub ou Valorant (Vanguard), que podem exigir a HVCI ativa.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
-
----
-
-<a id="disable-defender-rtp"></a>
-#### Desativar Proteção em Tempo Real do Defender (`disable-defender-rtp`)
-
-**Categoria:** Desempenho, Geral · **Risco:** Alto · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
-
-- **O que faz:** Desativa a verificação contínua em segundo plano do Microsoft Defender para liberar uso de disco e CPU.
-- **Detalhes:** **Quando usar:** Apenas temporariamente em máquinas com pouca RAM/CPU ou se já utilizar outro antivírus. **Quando NÃO usar:** No uso diário sem outro antivírus instalado. Para aplicar no Windows 10/11, desative primeiro a **Proteção contra Violações** em **Segurança do Windows -> Proteção contra vírus e ameaças -> Gerenciar configurações**.
-- **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Ajusta políticas do Microsoft Defender.
-- **Atenção:** Quando usar: apenas temporariamente em PCs fracos ou com outro antivírus. Quando NÃO usar: uso diário sem proteção alternativa.
-
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -449,7 +433,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 - **Observação:** Se notar qualquer problema em VPNs ou rede de trabalho, basta reverter este ajuste.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -461,7 +445,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Impede que o Edge inicie automaticamente processos em segundo plano ao ligar o Windows.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -473,7 +457,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Garante reinicialização limpa dos drivers, GPU e placa de rede ao desligar o PC, evitando perda de desempenho acumulada.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -487,7 +471,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Remove ou ajusta pacotes UWP / arquivos residuais.
 - **Atenção:** Não use em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): o Windows usa a Game Bar para colocar o jogo nos núcleos certos.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -501,7 +485,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Atenção:** Quando usar: PCs de mesa (Desktops) para liberar GB do SSD. Quando NÃO usar: notebooks que dependem da hibernação ao fechar a tampa.
 - **Uso:** Bom para desktops para liberar espaço do arquivo `hiberfil.sys`. Em notebooks, evite se você usa o modo Hibernar.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -513,7 +497,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Bloqueia o acesso a dados de localização geográfica pelo Windows e aplicativos em segundo plano.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Altera o tipo de inicialização ou estado de Serviços do Windows.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -525,7 +509,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Pula a imagem de capa da tela de bloqueio e vai direto para o campo de senha ou PIN.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -537,7 +521,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Mostra a imagem de fundo nítida na tela de entrada, sem o efeito de desfoque.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -549,21 +533,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Desativa fatos engraçados, dicas, truques e sugestões na tela de bloqueio do Windows.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
-
----
-
-<a id="disable-memory-compression"></a>
-#### Desativar Compressão de Memória RAM (`disable-memory-compression`)
-
-**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Sim · **Perfis:** Opcional (Manual)
-
-- **O que faz:** Impede que a CPU gaste ciclos comprimindo páginas ociosas de RAM em segundo plano durante jogos.
-- **Detalhes:** **Quando usar:** Apenas em PCs com **16 GB de RAM ou mais**, evitando uso de CPU comprimindo RAM durante jogos como CS2. **Quando NÃO usar:** Em sistemas com **8 GB de RAM ou menos**, onde a compressão evita falta de memória. Requer reinicialização.
-- **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
-- **Atenção:** Quando usar: PCs com 16 GB ou mais de RAM. Quando NÃO usar: PCs com 8 GB de RAM ou menos.
-
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -576,7 +546,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Detalhes:** Este ajuste substitui a curva de aceleração de ponteiro padrão do Windows por uma curva linear 1:1, proporcionando precisão absoluta em jogos.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -589,21 +559,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 - **Atenção:** Só use se a tela pisca ou fica preta. Sem o MPO, jogos em janela ou tela cheia sem bordas podem perder o G-SYNC/FreeSync e ganhar latência.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
-
----
-
-<a id="disable-rdp-warnings"></a>
-#### Desativar Avisos de Segurança RDP (`disable-rdp-warnings`)
-
-**Categoria:** Geral, Privacidade · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
-
-- **O que faz:** Oculta os avisos de segurança ao abrir arquivos de Área de Trabalho Remota (.rdp) não assinados.
-- **Detalhes:** Desativa os avisos de segurança da Microsoft para arquivos de Área de Trabalho Remota (.rdp). Arquivos RDP não assinados conectarão diretamente sem alerta de confirmação.
-- **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
-- **Atenção:** Arquivos RDP podem ser usados em ataques; recomenda-se manter esta proteção ativada.
-
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -616,7 +572,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Desativa a captura contínua de screenshots e análise de IA do recurso Recall no Windows 11.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -629,7 +585,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 - **Atenção:** Recomendado para SSDs onde você deseja liberar 7 a 10 GB reservados pelo Windows.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -641,7 +597,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Impede que a barra de busca e o Menu Iniciar sugiram aplicativos da Microsoft Store.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -655,7 +611,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Altera o tipo de inicialização ou estado de Serviços do Windows.
 - **Atenção:** Quando usar: Windows instalado em SSD ou NVMe. Quando NÃO usar: sistema instalado em HD mecânico (HDD).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -667,7 +623,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Oculta a caixa ou ícone de pesquisa da barra de tarefas para liberar espaço e recursos visuais.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -679,21 +635,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Desliga o envio de dados de diagnóstico, o serviço DiagTrack, os relatórios de erro do Windows e o envio automático de amostras do Defender.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Altera o tipo de inicialização ou estado de Serviços do Windows; Remove ou ajusta pacotes UWP / arquivos residuais; Ajusta políticas do Microsoft Defender.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
-
----
-
-<a id="disable-teredo"></a>
-#### Desativar Túnel IPv6 Teredo (`disable-teredo`)
-
-**Categoria:** Rede, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
-
-- **O que faz:** Desliga o tunelamento legado Teredo que pode adicionar latência de rede em alguns roteadores.
-- **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Ajusta parâmetros da pilha de rede TCP/IP ou do adaptador de rede.
-- **Atenção:** Quando usar: jogos dedicados (CS2, Valorant, Steam). Quando NÃO usar: se usar chat Xbox Party ou multiplayer da Microsoft Store.
-- **Observação:** Se notar qualquer problema em VPNs ou rede de trabalho, basta reverter este ajuste.
-
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -705,20 +647,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Impede que o Windows suspenda portas USB para economizar energia, evitando atraso ao despertar mouses, teclados e dongles sem fio.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Configura planos e parâmetros avançados de energia via `powercfg`.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
-
----
-
-<a id="disable-wifi-sense"></a>
-#### Desativar Sensor de Wi-Fi (Wi-Fi Sense) (`disable-wifi-sense`)
-
-**Categoria:** Privacidade, Rede, Geral · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual)
-
-- **O que faz:** Bloqueia o Wi-Fi Sense, que conectava a redes abertas sozinho. A Microsoft já retirou esse recurso do Windows 10 1803 em diante; só faz diferença em versões mais antigas.
-- **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
-- **Observação:** Se notar qualquer problema em VPNs ou rede de trabalho, basta reverter este ajuste.
-
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -733,7 +662,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Atenção:** Quando usar: jogadores só de Steam/Riot/Epic. Quando NÃO usar: quem usa PC Game Pass, Xbox App ou adaptador sem fio Xbox.
 - **Uso:** Evite se você usa **PC Game Pass** ou jogos da Microsoft Store que dependem dos serviços Xbox.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -745,7 +674,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Aplica o tema escuro nativo em todo o Windows e nos aplicativos compatíveis.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -757,7 +686,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Adiciona a opção rápida de finalizar processos travados diretamente pelo menu de contexto da barra de tarefas.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -769,7 +698,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Liga o Modo de Jogo do Windows, que dá prioridade ao jogo e segura atualizações durante a partida.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -782,7 +711,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 - **Atenção:** Quando usar: GPUs RTX/RX modernas (necessário para DLSS Frame Gen). Quando NÃO usar: se notar engasgos no OBS ou em GPUs antigas (GTX/RX 500).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -794,7 +723,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Restaura o clássico e ultrarrápido Visualizador de Fotos do Windows 7 para abrir imagens instantaneamente.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -806,7 +735,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Remove o limite clássico de 260 caracteres em caminhos de pastas e arquivos no Windows.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -818,7 +747,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Ativa automaticamente a tecla Num Lock ao ligar o computador e na tela de login.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -830,7 +759,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Aplica o modelo moderno de apresentação DirectX para reduzir latência e habilitar Auto HDR em jogos em modo janela.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -843,7 +772,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Detalhes:** O recurso de Widgets do Windows será desinstalado. Ao desfazer o ajuste, o AGB o reinstala pela Microsoft Store. Para reinstalar por conta própria, procure por 'Windows Web Experience Pack' na Microsoft Store.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Remove ou ajusta pacotes UWP / arquivos residuais.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -855,7 +784,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Reduz ao mínimo o atraso inicial e maximiza a velocidade de repetição de teclas no Windows.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -867,7 +796,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Reduz o atraso de abertura de menus de contexto do Windows para 0ms, tornando o sistema instantâneo.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -882,7 +811,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Atenção:** A fila de quadros menor reduz a latência, mas pode baixar o FPS quando o processador é o limite.
 - **Uso:** Apenas para placas **AMD Radeon**.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -895,7 +824,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Detalhes:** O Discord será **fechado** e, em seguida, o AGB: - desliga a aceleração de hardware, para o Discord não disputar a placa de vídeo com o jogo (o Discord passa a usar um pouco mais de processador); - desliga a abertura junto com o Windows; - liga a opção de minimizar para a bandeja; - limpa caches, relatórios de erro e logs. O overlay do jogo não é alterado: desligue-o nas configurações do Discord, se quiser. Desfazer o ajuste traz de volta suas configurações.
 - **Como funciona:** Remove ou ajusta pacotes UWP / arquivos residuais.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -907,7 +836,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Desliga os atalhos de acessibilidade que interrompem o jogo como o aviso que aparece ao apertar Shift 5 vezes.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -920,7 +849,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Ajusta parâmetros da pilha de rede TCP/IP ou do adaptador de rede.
 - **Observação:** Se notar qualquer problema em VPNs ou rede de trabalho, basta reverter este ajuste.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -933,7 +862,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Configura atributos do sistema de arquivos NTFS via `fsutil`.
 - **Atenção:** Ideal para SSDs e NVMe: elimina gravações de último acesso e criação de nomes curtos 8.3.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -948,7 +877,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Atenção:** Desliga o V-Sync em todos os jogos. Se você usa G-SYNC junto com V-Sync, a imagem pode aparecer cortada: religue o V-Sync no painel da NVIDIA.
 - **Uso:** Apenas para placas **NVIDIA GeForce**.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -960,7 +889,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Desliga animações e sombras do Windows, mantendo as fontes suavizadas e o conteúdo das janelas ao arrastar.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -974,7 +903,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Atenção:** Prioriza conexões IPv4 sem desativar o IPv6, evitando quebra de serviços do Windows.
 - **Observação:** Se notar qualquer problema em VPNs ou rede de trabalho, basta reverter este ajuste.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -986,7 +915,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Configura o Explorador de Arquivos para abrir direto em 'Este Computador' e oculta a seção Galeria da barra lateral.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1000,7 +929,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Remove ou ajusta pacotes UWP / arquivos residuais.
 - **Atenção:** Não use se você joga no PC Game Pass ou pelo Xbox App, nem em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1013,7 +942,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Detalhes:** Remove os aplicativos do Bing (Notícias, Clima, Finanças e outros) e desliga os resultados da web na busca do Windows. Ao desfazer, a busca na web volta e o AGB reinstala Notícias e Clima. Os demais podem ser reinstalados pela Microsoft Store.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Remove ou ajusta pacotes UWP / arquivos residuais.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1027,7 +956,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Remove ou ajusta pacotes UWP / arquivos residuais.
 - **Atenção:** Quando usar: se não usa nuvem Microsoft. Quando NÃO usar: se Área de Trabalho/Documentos dependem de backup automático no OneDrive.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1039,7 +968,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Restaura o menu de clique com botão direito clássico e completo no Windows 11, sem o botão 'Mostrar mais opções'.
 - **Como funciona:** Aplica configurações de sistema diretamente via script PowerShell auditável.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1051,7 +980,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Oculta a seção de arquivos/apps recomendados e simplifica o layout do Menu Iniciar do Windows 11.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1064,7 +993,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Detalhes:** Este ajuste alterará o perfil padrão do Windows Terminal para o PowerShell 7. Caso o PowerShell 7 ainda não esteja instalado no sistema, ele será baixado e instalado automaticamente.
 - **Como funciona:** Remove ou ajusta pacotes UWP / arquivos residuais.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1076,19 +1005,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Muda dezenas de serviços do Windows para início manual, para que só rodem quando forem necessários. O ganho em PCs atuais costuma ser pequeno.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`); Altera o tipo de inicialização ou estado de Serviços do Windows.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
-
----
-
-<a id="set-win32-priority-separation"></a>
-#### Prioridade de CPU para Aplicativos em Foco (`set-win32-priority-separation`)
-
-**Categoria:** Desempenho · **Risco:** Baixo · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Recomendado, Agressivo
-
-- **O que faz:** Garante que o programa em primeiro plano receba mais tempo do processador. Já é o comportamento padrão do Windows; só muda algo se outro otimizador tiver alterado esse valor.
-- **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
-
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1100,7 +1017,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Exibe as extensões reais (.exe, .bat, .jpg, etc.) no Explorador de Arquivos para maior praticidade e segurança.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1112,7 +1029,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Exibe arquivos e pastas ocultos diretamente no Explorador de Arquivos.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1125,20 +1042,7 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **O que faz:** Exibe a contagem de segundos ao lado da hora no relógio da barra de tarefas do Windows.
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 
-[Voltar ao índice](#índice-dos-66-ajustes)
-
----
-
-<a id="ultimate-performance-plan"></a>
-#### Plano de Energia Desempenho Máximo (`ultimate-performance-plan`)
-
-**Categoria:** Desempenho, Jogos (Gaming) · **Risco:** Médio · **Reversível:** Sim · **Reinício recomendado:** Não · **Perfis:** Opcional (Manual) · **Recomendado**
-
-- **O que faz:** Cria e ativa uma cópia do plano Desempenho Máximo do Windows. Na tomada, a tela e o PC não entram em suspensão, e o consumo parado aumenta.
-- **Como funciona:** Configura planos e parâmetros avançados de energia via `powercfg`.
-- **Atenção:** Não use em Ryzen X3D de dois chips (7900X3D, 7950X3D, 9900X3D, 9950X3D): impede o estacionamento de núcleos e pode baixar o FPS. Notebooks podem esquentar mais.
-
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
 
 ---
 
@@ -1152,7 +1056,34 @@ Clique em qualquer item para ir direto até a explicação dele:
 - **Como funciona:** Modifica chaves e valores no Registro do Windows (`HKLM` / `HKCU`).
 - **Atenção:** Alguns softwares do fabricante podem não iniciar no boot.
 
-[Voltar ao índice](#índice-dos-66-ajustes)
+[Voltar ao índice](#índice-dos-ajustes)
+
+---
+
+## Ajustes Aposentados
+
+Estes ajustes saíram na versão 1.1.0. Se você aplicou algum antes, ele continua aparecendo em **Ajustes** e **Restauração** até ser desfeito.
+
+<a id="disable-defender-rtp"></a>
+- **Desativar Proteção em Tempo Real do Defender** (`disable-defender-rtp`): Deixava o PC sem antivírus, e o Windows bloqueia a mudança por padrão. Se um jogo precisar, crie uma exclusão no Defender só para a pasta dele.
+
+<a id="disable-rdp-warnings"></a>
+- **Desativar Avisos de Segurança RDP** (`disable-rdp-warnings`): Desligava avisos de segurança da Área de Trabalho Remota sem nenhum ganho de desempenho.
+
+<a id="disable-memory-compression"></a>
+- **Desativar Compressão de Memória RAM** (`disable-memory-compression`): Com a RAM cheia, o Windows passa a usar mais o disco, o que causa travadinhas.
+
+<a id="disable-teredo"></a>
+- **Desativar Túnel IPv6 Teredo** (`disable-teredo`): Podia quebrar o chat e as partidas do Xbox, sem reduzir a latência dos outros jogos.
+
+<a id="ultimate-performance-plan"></a>
+- **Plano de Energia Desempenho Máximo** (`ultimate-performance-plan`): Repetia o Plano de Energia Gamer AGB.
+
+<a id="set-win32-priority-separation"></a>
+- **Prioridade de CPU para Aplicativos em Foco** (`set-win32-priority-separation`): O Windows já prioriza o programa em foco por padrão.
+
+<a id="disable-wifi-sense"></a>
+- **Desativar Sensor de Wi-Fi (Wi-Fi Sense)** (`disable-wifi-sense`): O recurso não existe mais desde o Windows 10 1803.
 
 ---
 

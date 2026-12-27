@@ -29,6 +29,8 @@ interface Tweak {
   psunapply: string
   category?: string | string[]
   reversible?: boolean
+  /** No longer offered: kept so that it can still be undone. */
+  retired?: boolean
   [key: string]: any
 }
 
@@ -125,7 +127,12 @@ async function changeTweaks(
       continue
     }
     const { name } = tweak
-    const problem = mode === "apply" ? await gpuProblem(tweak) : null
+    const problem =
+      mode !== "apply"
+        ? null
+        : tweak.retired
+          ? "This tweak was retired and can only be undone"
+          : await gpuProblem(tweak)
     if (problem) {
       outcomes[name] = { success: false, error: problem }
       continue

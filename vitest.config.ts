@@ -4,6 +4,8 @@ import path from "path"
 export default defineConfig({
   resolve: {
     alias: {
+      // Exists only inside Electron.
+      "original-fs": "fs",
       "@main": path.resolve(__dirname, "src/main"),
       "@": path.resolve(__dirname, "src/renderer/src"),
     },

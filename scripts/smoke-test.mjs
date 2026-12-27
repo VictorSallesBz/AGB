@@ -19,7 +19,7 @@ let pid
 
 try {
   try {
-    const ps = `(Start-Process -FilePath '${exe}' -ArgumentList '--no-sandbox' -Verb RunAs -PassThru).Id`
+    const ps = `(Start-Process -FilePath '${exe}' -Verb RunAs -PassThru).Id`
     const output = execSync(`powershell -Command "${ps}"`, {
       encoding: "utf-8",
       windowsHide: true,
@@ -27,7 +27,7 @@ try {
     pid = Number(output)
   } catch {
     try {
-      const ps = `(Start-Process -FilePath '${exe}' -ArgumentList '--no-sandbox' -PassThru).Id`
+      const ps = `(Start-Process -FilePath '${exe}' -PassThru).Id`
       const output = execSync(`powershell -Command "${ps}"`, {
         encoding: "utf-8",
         windowsHide: true,
@@ -35,7 +35,7 @@ try {
       pid = Number(output)
     } catch {
       const { spawn } = await import("child_process")
-      const child = spawn(exe, ["--no-sandbox"], { detached: true, stdio: "ignore" })
+      const child = spawn(exe, [], { detached: true, stdio: "ignore" })
       child.unref()
       pid = child.pid
     }
@@ -52,8 +52,12 @@ try {
 
 function isRunning(targetPid) {
   try {
-    execSync(`tasklist /FI "PID eq ${targetPid}"`, { encoding: "utf-8", windowsHide: true })
-    return true
+    // tasklist also succeeds when nothing matches, so the answer has to be read.
+    const output = execSync(`tasklist /NH /FO CSV /FI "PID eq ${targetPid}"`, {
+      encoding: "utf-8",
+      windowsHide: true,
+    })
+    return output.includes(`"${targetPid}"`)
   } catch {
     return false
   }

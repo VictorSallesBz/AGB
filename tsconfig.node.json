@@ -4,6 +4,7 @@
     "electron.vite.config.*",
     "src/main/**/*",
     "src/preload/**/*",
+    "src/shared/**/*",
     "src/types/**/*"
   ],
   "compilerOptions": {
@@ -13,7 +14,8 @@
     "paths": {
       "@/*": ["src/renderer/src/*"],
       "@/types/*": ["src/types/*"],
-      "@main/*": ["src/main/*"]
+      "@main/*": ["src/main/*"],
+      "@shared/*": ["src/shared/*"]
     },
     "strict": true,
     "moduleResolution": "bundler",

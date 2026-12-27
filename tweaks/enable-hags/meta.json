@@ -1,9 +1,13 @@
 {
   "title": "Enable HAGS",
   "name": "enable-hags",
-  "category": ["Performance", "Gaming", "GPU"],
+  "category": [
+    "Performance",
+    "Gaming",
+    "GPU"
+  ],
   "risk": "safe",
-  "warning": "Use on modern RTX/RX GPUs (required for DLSS Frame Generation). Disable if you notice micro-stutters while streaming with OBS or on older GTX/RX 500 GPUs.",
-  "description": "Enables HAGS (Hardware Accelerated GPU Scheduling)",
+  "warning": "When to use: Modern RTX/RX GPUs (required for DLSS Frame Gen). When NOT to use: If you experience OBS stutters or use older GTX/RX 500 GPUs.",
+  "description": "Moves part of video memory scheduling to the GPU itself. Required for DLSS Frame Generation; gains in other games vary.",
   "deepDescription": "Hardware-Accelerated GPU Scheduling (HAGS) is a Windows feature that shifts more GPU management and scheduling tasks from the CPU to the GPU, reducing CPU overhead and potentially improving performance and latency"
 }

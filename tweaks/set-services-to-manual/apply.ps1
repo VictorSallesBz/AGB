@@ -1,4 +1,4 @@
-      $services = @(
+$services = @(
       @{ Name = "AJRouter"; StartupType = "Disabled" },
       @{ Name = "ALG"; StartupType = "Manual" },
       @{ Name = "AppIDSvc"; StartupType = "Manual" },
@@ -95,7 +95,7 @@
       @{ Name = "NcdAutoSetup"; StartupType = "Manual" },
       @{ Name = "NetSetupSvc"; StartupType = "Manual" },
       @{ Name = "NetTcpPortSharing"; StartupType = "Disabled" },
-      @{ Name = "Netlogon"; StartupType = "Automatic" },
+      @{ Name = "Netlogon"; StartupType = "Manual" },
       @{ Name = "Netman"; StartupType = "Manual" },
       @{ Name = "NgcCtnrSvc"; StartupType = "Manual" },
       @{ Name = "NgcSvc"; StartupType = "Manual" },
@@ -154,11 +154,10 @@
       @{ Name = "StateRepository"; StartupType = "Manual" },
       @{ Name = "StiSvc"; StartupType = "Manual" },
       @{ Name = "StorSvc"; StartupType = "Manual" },
-      @{ Name = "SysMain"; StartupType = "Automatic" },
       @{ Name = "SystemEventsBroker"; StartupType = "Automatic" },
       @{ Name = "TabletInputService"; StartupType = "Manual" },
       @{ Name = "TapiSrv"; StartupType = "Manual" },
-      @{ Name = "TermService"; StartupType = "Automatic" },
+      @{ Name = "TermService"; StartupType = "Manual" },
       @{ Name = "TextInputManagementService"; StartupType = "Manual" },
       @{ Name = "Themes"; StartupType = "Automatic" },
       @{ Name = "TieringEngineService"; StartupType = "Manual" },
@@ -283,34 +282,18 @@
       @{ Name = "wudfsvc"; StartupType = "Manual" }
   )
 
-  foreach ($svc in $services) {
-    try {
-        $startupType = $svc.StartupType
-        $isDelayed = $false
-        if ($startupType -eq 'AutomaticDelayedStart') {
-            $startupType = 'Automatic'
-            $isDelayed = $true
+# 2 = automatic, 3 = manual, 4 = disabled
+$levels = @{ "Automatic" = 2; "AutomaticDelayedStart" = 2; "Manual" = 3; "Disabled" = 4 }
+foreach ($svc in $services) {
+    foreach ($service in @(Get-Service -Name $svc.Name -ErrorAction SilentlyContinue)) {
+        $current = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$($service.Name)" -Name "Start" -ErrorAction SilentlyContinue).Start
+        # Never makes a service start more often than it does today
+        $lowers = $levels[$svc.StartupType] -gt $current
+        $delays = $current -eq 2 -and $svc.StartupType -eq "AutomaticDelayedStart"
+        if ($lowers -or $delays) {
+            Set-Service -Name $service.Name -StartupType $svc.StartupType -ErrorAction SilentlyContinue
         }
-        if ($svc.Name.Contains('*')) {
-            $matchedServices = Get-Service -Name $svc.Name -ErrorAction SilentlyContinue
-            foreach ($m in $matchedServices) {
-                Set-Service -Name $m.Name -StartupType $startupType -ErrorAction SilentlyContinue
-                if ($isDelayed) {
-                    Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$($m.Name)" -Name "DelayedAutoStart" -Value 1 -Type DWord -ErrorAction SilentlyContinue
-                }
-            }
-        } else {
-            Set-Service -Name $svc.Name -StartupType $startupType -ErrorAction SilentlyContinue
-            if ($isDelayed) {
-                Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$($svc.Name)" -Name "DelayedAutoStart" -Value 1 -Type DWord -ErrorAction SilentlyContinue
-            }
-        }
-    } catch {
-        # ignore services not present on current Windows edition
     }
-  }
-  if (-not (Test-Path 'HKLM:\SOFTWARE\AGB')) {
-    New-Item -Path 'HKLM:\SOFTWARE\AGB' -Force -ErrorAction SilentlyContinue | Out-Null
-  }
-  Set-ItemProperty -Path 'HKLM:\SOFTWARE\AGB' -Name 'SetServicesToManual' -Value 1 -Type DWord -ErrorAction SilentlyContinue
-  Write-Host "Services configured to manual/optimized state successfully." -ForegroundColor Green
+}
+if (-not (Test-Path "HKLM:\SOFTWARE\AGB")) { New-Item -Path "HKLM:\SOFTWARE\AGB" -Force | Out-Null }
+Set-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "SetServicesToManual" -Value 1 -Type DWord

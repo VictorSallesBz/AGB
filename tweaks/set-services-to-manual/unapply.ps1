@@ -282,32 +282,10 @@ $services = @(
       @{ Name = "wuauserv"; StartupType = "Manual" },
       @{ Name = "wudfsvc"; StartupType = "Manual" }
   )
-  
-  foreach ($svc in $services) {
-      try {
-          $startupType = $svc.StartupType
-          $isDelayed = $false
-          if ($startupType -eq 'AutomaticDelayedStart') {
-              $startupType = 'Automatic'
-              $isDelayed = $true
-          }
-          if ($svc.Name.Contains('*')) {
-              $matchedServices = Get-Service -Name $svc.Name -ErrorAction SilentlyContinue
-              foreach ($m in $matchedServices) {
-                  Set-Service -Name $m.Name -StartupType $startupType -ErrorAction SilentlyContinue
-                  if ($isDelayed) {
-                      Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$($m.Name)" -Name "DelayedAutoStart" -Value 1 -Type DWord -ErrorAction SilentlyContinue
-                  }
-              }
-          } else {
-              Set-Service -Name $svc.Name -StartupType $startupType -ErrorAction SilentlyContinue
-              if ($isDelayed) {
-                  Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$($svc.Name)" -Name "DelayedAutoStart" -Value 1 -Type DWord -ErrorAction SilentlyContinue
-              }
-          }
-      } catch {
-          # ignore services not present on current Windows edition
-      }
-  }
-  Remove-ItemProperty -Path 'HKLM:\SOFTWARE\AGB' -Name 'SetServicesToManual' -ErrorAction SilentlyContinue
-  Write-Host "Services restored to Windows defaults successfully." -ForegroundColor Green
+
+foreach ($svc in $services) {
+    foreach ($service in @(Get-Service -Name $svc.Name -ErrorAction SilentlyContinue)) {
+        Set-Service -Name $service.Name -StartupType $svc.StartupType -ErrorAction SilentlyContinue
+    }
+}
+Remove-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "SetServicesToManual" -ErrorAction SilentlyContinue

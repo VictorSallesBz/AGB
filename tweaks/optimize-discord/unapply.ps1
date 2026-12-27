@@ -1,34 +1,25 @@
-Write-Host "Reverting Discord Performance Optimizations..." -ForegroundColor Cyan
+Get-Process -Name "Discord", "DiscordPTB", "DiscordCanary" -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Milliseconds 800
 
-# Close running Discord processes so backup can be restored cleanly
-$procNames = @("Discord", "DiscordPTB", "DiscordCanary")
-$runningDiscord = Get-Process -Name $procNames -ErrorAction SilentlyContinue
-if ($runningDiscord) {
-    Write-Host "Closing running Discord processes to safely restore settings..." -ForegroundColor Yellow
-    $runningDiscord | Stop-Process -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 800
-}
+foreach ($name in "discord", "discordptb", "discordcanary") {
+    $file = Join-Path $env:APPDATA "$name\settings.json"
+    $backup = "$file.agb_backup"
+    if (-not (Test-Path $backup)) { continue }
+    $original = [IO.File]::ReadAllText($backup) | ConvertFrom-Json -ErrorAction Stop
+    $text = if (Test-Path $file) { [IO.File]::ReadAllText($file) } else { "{}" }
+    $settings = $text | ConvertFrom-Json -ErrorAction Stop
+    if (-not $settings) { $settings = New-Object PSObject }
 
-$discordPaths = @(
-    "$env:APPDATA\discord",
-    "$env:APPDATA\discordptb",
-    "$env:APPDATA\discordcanary"
-)
-
-foreach ($discPath in $discordPaths) {
-    if (Test-Path $discPath) {
-        $backupFile = Join-Path $discPath "settings.json.agb_backup"
-        $settingsFile = Join-Path $discPath "settings.json"
-        
-        if (Test-Path $backupFile) {
-            Copy-Item -Path $backupFile -Destination $settingsFile -Force -ErrorAction SilentlyContinue
-            Remove-Item -Path $backupFile -Force -ErrorAction SilentlyContinue
-            Write-Host "Restored original settings.json for $discPath." -ForegroundColor Green
+    # Only the options AGB changed go back; anything you changed since then is kept
+    foreach ($option in "enableHardwareAcceleration", "ENABLE_HWACCEL", "MINIMIZE_TO_TRAY", "OPEN_ON_STARTUP") {
+        $settings.PSObject.Properties.Remove($option)
+        if ($original -and $original.PSObject.Properties[$option]) {
+            $settings | Add-Member -NotePropertyName $option -NotePropertyValue $original.$option
         }
     }
+    [IO.File]::WriteAllText($file, ($settings | ConvertTo-Json -Depth 20))
+    Remove-Item -Path $backup -Force
 }
 
-# Remove overlay disable environment variable
+# Set by AGB versions up to 1.0.0
 [Environment]::SetEnvironmentVariable("DISCORD_DISABLE_OVERLAY", $null, "User")
-
-Write-Host "Discord settings reverted successfully." -ForegroundColor Green

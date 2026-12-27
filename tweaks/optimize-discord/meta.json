@@ -2,9 +2,13 @@
   "title": "Optimize Discord Performance",
   "name": "optimize-discord",
   "risk": "safe",
-  "modal": "This tweak safely terminates running instances, disables hardware acceleration to free 100% GPU/VRAM for games, disables in-game overlay hook to eliminate FPS drops, enables minimize-to-tray, and purges accumulated caches, crashpad dumps, and telemetry logs.",
+  "modal": "Discord will be **closed**, and then AGB:\n- turns off hardware acceleration, so Discord doesn't compete with the game for the GPU (Discord then uses a little more CPU);\n- stops it from opening with Windows;\n- turns on minimize to tray;\n- clears caches, crash reports and logs.\n\nThe in-game overlay is not changed: turn it off in Discord's settings if you want to. Undoing the tweak brings your settings back.",
   "reversible": true,
-  "deepDescription": "Applies the following optimizations for Discord:\n\n- Terminate Active Processes → Safely closes running Discord instances before applying to prevent file locks\n- Disable Hardware Acceleration → Frees 100% GPU and VRAM for the game, eliminating GPU contention and stutters\n- Disable In-Game Overlay Hook → Eliminates DirectX/Vulkan frame hooking micro-stutters and input lag\n- Disable Open on Windows Startup → Prevents boot slowdown and background memory consumption\n- Enable Minimize to Tray → Reduces background RAM and viewport rendering when closed\n- Clear Caches, Telemetry & Logs (Cache, GPUCache, Crashpad, logs) → Frees disk space and removes telemetry clutter",
-  "category": ["Performance", "Gaming", "General"],
-  "description": "Disables Discord hardware acceleration and overlay hook, cleans caches, crashpad dumps and telemetry logs"
+  "deepDescription": "Edits Discord's settings.json after saving a copy: hardware acceleration off, open on startup off, minimize to tray on. Then clears the Cache, Code Cache, GPUCache, Crashpad and logs folders.",
+  "category": [
+    "Performance",
+    "Gaming",
+    "General"
+  ],
+  "description": "Closes Discord, turns off hardware acceleration and opening with Windows, and clears caches and logs."
 }

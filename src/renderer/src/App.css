@@ -1,5 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap")
-layer(base);
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-500.css";
+@import "@fontsource/poppins/latin-600.css";
+@import "@fontsource/poppins/latin-700.css";
+@import "@fontsource/poppins/latin-ext-400.css";
+@import "@fontsource/poppins/latin-ext-600.css";
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -14,18 +18,17 @@ layer(base);
 }
 
 @theme {
-  --color-agb-old-primary: #01e5ff;
   --color-agb-primary: var(--color-agb-primary);
   --color-agb-text: var(--color-agb-text);
   --color-agb-text-secondary: var(--color-agb-text-secondary);
   --color-agb-text-muted: var(--color-agb-text-muted);
+  --color-agb-text-dark: var(--color-agb-text-dark);
   --color-agb-bg: var(--color-agb-bg);
   --color-agb-card: var(--color-agb-card);
   --color-agb-border: var(--color-agb-border);
   --color-agb-secondary: var(--color-agb-secondary);
   --color-agb-accent: var(--color-agb-accent);
   --color-agb-border-secondary: var(--color-agb-border-secondary);
-  --color-agb-old-secondary: #005fff;
 
   --animate-border-spin: border-spin 3s linear infinite;
 
@@ -85,32 +88,57 @@ layer(base);
   ::-webkit-scrollbar-thumb:hover {
     background: var(--color-agb-primary);
   }
-  .light,
-  [data-theme="light"] {
+  /* Stronger than the :root rule below, which holds the default (dark) colors. */
+  :root.light {
     --color-agb-bg: #f0f0f0;
     --color-agb-text: #1e293b;
     --color-agb-text-dark: #334155;
-    --color-agb-text-darker: #475569;
-    --color-agb-text-secondary: #64748b;
-    --color-agb-text-muted: #94a3b8;
+    --color-agb-text-secondary: #526077;
+    --color-agb-text-muted: #5f6c80;
     --color-agb-card: #ffffff;
     --color-agb-border: #d5dae2;
     --color-agb-border-secondary: #cbd5e1;
-    --color-agb-primary: #3b82f6;
-    --color-agb-secondary: #2dac7d;
-    --color-agb-accent: #f1f5f9;
+    --color-agb-primary: #2563eb;
+    --color-agb-secondary: #1f8a63;
+    --color-agb-accent: #e8edf4;
+
+    /* The pages use the light shades of these colors for text, made for a dark background. */
+    --color-emerald-300: #047857;
+    --color-emerald-400: #047857;
+    --color-green-400: #15803d;
+    --color-amber-300: #b45309;
+    --color-amber-400: #b45309;
+    --color-amber-500: #b45309;
+    --color-yellow-300: #a16207;
+    --color-yellow-400: #a16207;
+    --color-yellow-500: #a16207;
+    --color-orange-400: #c2410c;
+    --color-red-300: #b91c1c;
+    --color-red-400: #b91c1c;
+    --color-red-500: #dc2626;
+    --color-rose-400: #be123c;
+    --color-pink-300: #be185d;
+    --color-pink-400: #be185d;
+    --color-purple-300: #7e22ce;
+    --color-purple-400: #7e22ce;
+    --color-indigo-300: #4338ca;
+    --color-indigo-400: #4338ca;
+    --color-blue-300: #1d4ed8;
+    --color-blue-400: #1d4ed8;
+    --color-sky-400: #0369a1;
+    --color-cyan-400: #0e7490;
+    --color-teal-400: #0f766e;
+    --color-slate-300: #334155;
+    --color-slate-400: #475569;
   }
 
   :root,
-  .dark,
-  [data-theme="dark"],
-  .gray {
+  .dark {
     --color-agb-bg: #111214;
     --color-agb-text: #f5f6fa;
     --color-agb-text-dark: #e0e2e6;
-    --color-agb-text-darker: #c8ccd2;
     --color-agb-text-secondary: #aeb3bb;
-    --color-agb-text-muted: #7a7f87;
+    --color-agb-text-muted: #8f949c;
     --color-agb-card: #18191b;
     --color-agb-border: #26272b;
     --color-agb-border-secondary: #232426;
@@ -141,16 +169,24 @@ layer(base);
   }
 }
 
-.recharts-line path {
-  stroke: var(--color-agb-primary);
+/* Visible only for keyboard navigation. */
+:where(button, a, input, textarea, select, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--color-agb-primary);
+  outline-offset: 2px;
 }
 
-button:focus {
-  outline: none !important;
-  box-shadow: none !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-body, * {
+body,
+* {
   scrollbar-width: thin;
   scrollbar-color: var(--color-agb-border-secondary) transparent;
 }

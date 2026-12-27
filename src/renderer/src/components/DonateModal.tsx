@@ -16,7 +16,12 @@ export function DonateContent() {
   const isPt = language === "pt"
   const [copiedField, setCopiedField] = useState<"key" | "payload" | null>(null)
 
-  const handleCopy = async (value: string, field: "key" | "payload", labelPt: string, labelEn: string) => {
+  const handleCopy = async (
+    value: string,
+    field: "key" | "payload",
+    labelPt: string,
+    labelEn: string,
+  ) => {
     try {
       await navigator.clipboard.writeText(value)
       setCopiedField(field)
@@ -25,7 +30,11 @@ export function DonateContent() {
         setCopiedField((prev) => (prev === field ? null : prev))
       }, 2500)
     } catch {
-      toast.error(isPt ? "Não foi possível copiar para a área de transferência." : "Could not copy to clipboard.")
+      toast.error(
+        isPt
+          ? "Não foi possível copiar para a área de transferência."
+          : "Could not copy to clipboard.",
+      )
     }
   }
 
@@ -62,7 +71,9 @@ export function DonateContent() {
 
           <div className="flex-1 w-full space-y-2.5 min-w-0">
             <div className="text-xs text-agb-text-secondary">
-              <span className="font-medium text-agb-text">{isPt ? "Favorecido:" : "Recipient:"}</span>{" "}
+              <span className="font-medium text-agb-text">
+                {isPt ? "Favorecido:" : "Recipient:"}
+              </span>{" "}
               Victor Salles (Mercado Pago)
             </div>
 
@@ -138,7 +149,9 @@ export function DonateContent() {
           </div>
           <div>
             <h4 className="text-sm font-semibold text-agb-text group-hover:text-sky-300 transition-colors">
-              {isPt ? "Ko-fi (PayPal / Cartão / Internacional)" : "Ko-fi (PayPal / Card / International)"}
+              {isPt
+                ? "Ko-fi (PayPal / Cartão / Internacional)"
+                : "Ko-fi (PayPal / Card / International)"}
             </h4>
             <p className="text-xs text-agb-text-secondary">
               {isPt

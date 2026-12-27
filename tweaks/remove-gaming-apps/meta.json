@@ -2,11 +2,14 @@
   "title": "Remove Gaming Apps",
   "name": "remove-gaming-apps",
   "risk": "caution",
-  "warning": "Do NOT use on AMD Ryzen X3D CPUs (7800X3D/9800X3D) or if you use PC Game Pass / Xbox App.",
-  "description": "Removes Xbox app, Xbox Game Bar, and Xbox Game Overlay",
+  "warning": "Do not use if you play on PC Game Pass or the Xbox App, or on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D).",
+  "description": "Removes Xbox and pre-installed game packages from Windows.",
   "reversible": false,
-  "modal": "**When to use:** Only if you never use Xbox App/Game Pass and want to permanently remove Xbox packages.\n\n**When NOT to use:** Do NOT use on **AMD Ryzen X3D processors** (e.g., 7800X3D, 9800X3D) since Windows relies on Game Bar for 3D V-Cache core scheduling, or if you play **PC Game Pass** games.\n\nYou can reinstall them later from the Microsoft Store.",
-  "category": ["Performance", "Privacy"],
+  "modal": "**Do not use** if you play on **PC Game Pass** or the **Xbox App**, or on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D), which rely on Game Bar to place the game on the right cores.\n\nThis tweak has no undo button. To reinstall, search for 'Xbox' and 'Xbox Game Bar' in the Microsoft Store.",
+  "category": [
+    "Performance",
+    "Privacy"
+  ],
   "links": [
     {
       "name": "Reinstall Xbox App",

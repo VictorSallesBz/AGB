@@ -1,6 +1,7 @@
 {
   "title": "Disable Teredo IPv6 Tunneling",
   "name": "disable-teredo",
+  "retired": true,
   "category": [
     "Network",
     "Gaming"

@@ -8,6 +8,18 @@ param(
 
 $version = "2.0.0"
 
+# Started by another program, the window would open behind it; and it has to fit small screens.
+function Show-InFront($Window) {
+    $Window.Height = [Math]::Min($Window.Height, [System.Windows.SystemParameters]::WorkArea.Height - 16)
+    $Window.Add_ContentRendered({
+        param($sender)
+        $sender.Topmost = $true
+        [void]$sender.Activate()
+        $sender.Topmost = $false
+    })
+    return $Window.ShowDialog()
+}
+
 function Test-IsAdmin {
     $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($currentUser)
@@ -15,8 +27,7 @@ function Test-IsAdmin {
 }
 
 if (-not (Test-IsAdmin)) {
-    Write-Host "[AGB Debloat] Este script precisa ser executado como Administrador." -ForegroundColor Red
-    exit 1
+    throw "Este ajuste precisa ser executado como Administrador."
 }
 
 Add-Type -AssemblyName PresentationFramework
@@ -122,36 +133,26 @@ $recommendedApps = @(
     "Microsoft.MicrosoftSolitaireCollection",
     "Microsoft.MixedReality.Portal",
     "Microsoft.News",
-    "Microsoft.Office.OneNote",
     "Microsoft.Office.Sway",
     "Microsoft.OneConnect",
     "Microsoft.Print3D",
     "Microsoft.SkypeApp",
-    "Microsoft.Todos",
     "Microsoft.WindowsFeedbackHub",
     "Microsoft.WindowsMaps",
     "Microsoft.WindowsSoundRecorder",
     "Microsoft.XboxApp",
     "Microsoft.ZuneVideo",
     "MicrosoftTeams",
-    "MSTeams",
     "MicrosoftCorporationII.MicrosoftFamily",
     "Clipchamp.Clipchamp",
     "9P1J8S7CCWWT",
     "Amazon.com.Amazon",
-    "AmazonVideo.PrimeVideo",
-    "Disney",
-    "Duolingo-LearnLanguagesforFree",
     "Facebook",
     "FarmVille2CountryEscape",
     "Instagram",
-    "Netflix",
     "PandoraMediaInc.Pandora",
-    "Spotify",
     "Twitter",
     "TwitterUniversal",
-    "YouTube",
-    "Plex",
     "TikTok",
     "TuneInRadio",
     "king.com.BubbleWitch3Saga",
@@ -256,7 +257,7 @@ function Show-AppSelectionDialog {
         $emptyReader = New-Object System.Xml.XmlNodeReader $emptyXaml
         $emptyWin = [Windows.Markup.XamlReader]::Load($emptyReader)
         $emptyWin.FindName("BtnEmptyClose").Add_Click({ $emptyWin.Close() })
-        $emptyWin.ShowDialog() | Out-Null
+        Show-InFront $emptyWin | Out-Null
         return $null
     }
 
@@ -555,7 +556,7 @@ function Show-AppSelectionDialog {
     $appsList.ItemsSource = $observableApps
 
     function Update-SelectedCount {
-        $count = ($allApps | Where-Object { $_.IsChecked }).Count
+        $count = @($allApps | Where-Object { $_.IsChecked }).Count
         $selectedCountText.Text = "$count selecionado(s)"
     }
 
@@ -632,7 +633,7 @@ function Show-AppSelectionDialog {
         }
     })
     
-    $result = $window.ShowDialog()
+    $result = Show-InFront $window
     if ($result -eq $false) {
         return $null
     }
@@ -710,8 +711,7 @@ try {
         $selectedApps = Show-AppSelectionDialog
         
         if ($null -eq $selectedApps -or $selectedApps.Count -eq 0) {
-            Write-Host "Nenhum aplicativo foi selecionado. Operação cancelada." -ForegroundColor Yellow
-            exit 0
+            throw "AGB_CANCELLED"
         }
         
         Remove-SelectedApps -AppsToRemove $selectedApps
@@ -797,10 +797,9 @@ try {
         $window = [Windows.Markup.XamlReader]::Load($reader)
         $btnOK = $window.FindName("BtnOK")
         $btnOK.Add_Click({ $window.Close() })
-        $window.ShowDialog() | Out-Null
+        Show-InFront $window | Out-Null
     }
 }
 catch {
-    Write-Host "Erro durante o processo de debloat: $_" -ForegroundColor Red
-    exit 1
+    throw
 }

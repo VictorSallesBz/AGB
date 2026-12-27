@@ -8,5 +8,5 @@
   "recommended": false,
   "reversible": true,
   "risk": "safe",
-  "description": "Removes the acrylic blur effect on the login/lock screen for faster responsiveness."
+  "description": "Shows a sharp background picture on the sign-in screen, without the blur effect."
 }

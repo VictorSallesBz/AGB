@@ -1,39 +1,45 @@
-import { useId } from "react"
-import { Check } from "lucide-react"
+import { Check, Minus } from "lucide-react"
 
 interface CheckboxProps {
+  /** Visible text. Use ariaLabel when the text is somewhere else. */
   label?: string
+  ariaLabel?: string
   checked: boolean
+  indeterminate?: boolean
   onChange?: (checked: boolean) => void
-  onClick?: () => void
 }
 
 export default function Checkbox({
   label,
+  ariaLabel,
   checked,
+  indeterminate = false,
   onChange,
-  onClick,
 }: CheckboxProps): React.ReactElement {
-  const id = useId()
-
   return (
-    <label
-      htmlFor={id}
-      onClick={onClick}
-      className="flex items-center gap-2 cursor-pointer select-none text-slate-200"
-    >
+    <label className="flex items-center gap-2 cursor-pointer select-none text-agb-text">
       <input
-        id={id}
         type="checkbox"
         checked={checked}
-        onChange={(e) => onChange?.(e.target.checked)}
-        className="peer hidden"
-        aria-checked={checked}
+        ref={(input) => {
+          if (input) input.indeterminate = indeterminate
+        }}
+        onChange={(event) => onChange?.(event.target.checked)}
+        className="peer sr-only"
+        aria-label={ariaLabel}
       />
-      <div className="h-5 w-5 rounded-md border-2 border-agb-border flex items-center justify-center transition-colors peer-checked:bg-agb-primary peer-checked:border-agb-border">
-        {checked && <Check className="h-3.5 w-3.5 text-white" />}
-      </div>
-      <span className="text-sm">{label}</span>
+      <span
+        className={`h-5 w-5 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-agb-primary ${
+          checked || indeterminate ? "bg-agb-primary border-agb-primary" : "border-agb-text-muted"
+        }`}
+      >
+        {indeterminate ? (
+          <Minus className="h-3.5 w-3.5 text-white" />
+        ) : (
+          checked && <Check className="h-3.5 w-3.5 text-white" />
+        )}
+      </span>
+      {label && <span className="text-sm">{label}</span>}
     </label>
   )
 }

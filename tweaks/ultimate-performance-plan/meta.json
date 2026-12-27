@@ -1,10 +1,12 @@
 {
   "title": "Ultimate Performance Power Plan",
   "name": "ultimate-performance-plan",
+  "retired": true,
+  "warning": "Do not use on dual-chiplet Ryzen X3D CPUs (7900X3D, 7950X3D, 9900X3D, 9950X3D): it stops core parking and can lower FPS. Laptops may run hotter.",
   "risk": "caution",
-  "description": "Enables And Applies The Windows Ultimate Powerplan for better performance",
-  "deepDescription": "Enables the Ultimate Performance power plan by creating it if missing, retrieving its GUID, and activating it to maximize system responsiveness and performance by preventing power-saving limitations.",
-  "recommended": true,
+  "description": "Creates and activates a copy of the Windows Ultimate Performance plan. While plugged in, the screen and PC never sleep, and idle power use goes up.",
+  "deepDescription": "Copies the Ultimate Performance plan (or the best one available) under the name AGB Ultimate Performance and activates it. Undoing it returns to the plan you were using.",
+  "recommended": false,
   "top": true,
   "category": ["Performance", "Gaming"]
 }

@@ -40,17 +40,44 @@ import { isNewInCurrentVersion, isUpdatedInCurrentVersion, CURRENT_VERSION } fro
 import { Star } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { Tweak } from "@/types/index"
+import type { Tweak } from "@/types/index"
+import { translateTweakMessage } from "@/lib/tweakMessages"
+import { listedTweaks } from "@/lib/retiredTweaks"
+import { planFor, type TweakPlan } from "@/lib/tweakPlan"
+import { fpsEffect, tweakCaution } from "@/lib/tweakCautions"
+import PlanModal from "@/components/PlanModal"
+
+/** Why this tweak can hurt on this computer in particular. */
+function CautionBox({ name, className = "" }: { name: string; className?: string }) {
+  const language = useLanguageStore((state) => state.language)
+  const systemInfo = useSystemStore((state) => state.systemInfo)
+  const caution = tweakCaution(name, systemInfo, language)
+  if (!caution) return null
+  return (
+    <div
+      className={`p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-400 ${className}`}
+    >
+      <AlertTriangle className="w-4 h-4 shrink-0" />
+      <span>{caution.message}</span>
+    </div>
+  )
+}
 
 function Tweaks() {
   const { t, language } = useLanguageStore()
-  const [tweaks, setTweaks] = useState<Tweak[]>([])
+  const [allTweaks, setAllTweaks] = useState<Tweak[]>([])
   const [toggleStates, setToggleStates] = useState<Record<string, boolean>>({})
+  const tweaks = useMemo(
+    () => listedTweaks(allTweaks, (name) => !!toggleStates[name]),
+    [allTweaks, toggleStates],
+  )
   const [pendingTweaks, setPendingTweaks] = useState<Record<string, boolean>>({})
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("All")
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive" | "favorites">("all")
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive" | "favorites">(
+    "all",
+  )
   const [favoriteTweaks, setFavoriteTweaks] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem("agb:favoriteTweaks")
@@ -64,9 +91,7 @@ function Tweaks() {
   const [modalContent, setModalContent] = useState<string | boolean | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedTweak, setSelectedTweak] = useState<Tweak | null>(null)
-  const [isNvidiaModalOpen, setIsNvidiaModalOpen] = useState(false)
-  const [selectedNvidiaTweak, setSelectedNvidiaTweak] = useState<Tweak | null>(null)
-  const [selectedNvidiaIndex, setSelectedNvidiaIndex] = useState<number>(-1)
+  const [importPlan, setImportPlan] = useState<TweakPlan | null>(null)
   const [isAltHeld, setIsAltHeld] = useState(false)
 
   const { setNeedsRestart } = useRestartStore()
@@ -157,9 +182,8 @@ function Tweaks() {
     e.target.value = ""
     if (!file) return
     try {
-      const text = await file.text()
-      const parsed = JSON.parse(text)
-      if (!Array.isArray(parsed.activeTweaks)) {
+      const parsed = JSON.parse(await file.text())
+      if (!Array.isArray(parsed?.activeTweaks)) {
         throw new Error(language === "pt" ? "Arquivo de perfil inválido." : "Invalid profile file.")
       }
       if (Array.isArray(parsed.favoriteTweaks)) {
@@ -168,43 +192,24 @@ function Tweaks() {
         localStorage.setItem("agb:favoriteTweaks", JSON.stringify(validFavs))
       }
 
-      const targetSet = new Set<string>(parsed.activeTweaks)
-      const validNames = new Set(tweaks.map((t) => t.name))
-      const toApply = tweaks
-        .filter((t) => targetSet.has(t.name) && !toggleStates[t.name] && t.reversible !== false)
-        .map((t) => t.name)
-      const toUnapply = tweaks
-        .filter(
-          (t) =>
-            validNames.has(t.name) &&
-            !targetSet.has(t.name) &&
-            !!toggleStates[t.name] &&
-            t.reversible !== false,
-        )
-        .map((t) => t.name)
-
-      const toastId = toast.loading(
-        language === "pt" ? "Importando e aplicando perfil..." : "Importing and applying profile...",
+      const wanted = parsed.activeTweaks.filter((name: unknown) => typeof name === "string")
+      setImportPlan(
+        planFor(
+          language === "pt" ? "Importar perfil" : "Import profile",
+          wanted.filter((name: string) => {
+            const tweak = tweaks.find((t) => t.name === name)
+            return (
+              tweak &&
+              !tweak.retired &&
+              tweak.reversible !== false &&
+              isTweakCompatible(tweak).compatible
+            )
+          }),
+          Object.keys(toggleStates).filter((name) => toggleStates[name]),
+          await invoke({ channel: "tweak:applied-by-agb" }),
+          tweaks,
+        ),
       )
-      if (toUnapply.length > 0) {
-        await invoke({ channel: "tweak:unapply-batch", payload: toUnapply })
-      }
-      if (toApply.length > 0) {
-        await invoke({ channel: "tweak:apply-batch", payload: toApply })
-      }
-      await loadToggleStates()
-      if (toApply.length > 0 || toUnapply.length > 0) {
-        setNeedsRestart(true)
-      }
-      toast.update(toastId, {
-        render:
-          language === "pt"
-            ? `Perfil importado! ${toApply.length} aplicado(s), ${toUnapply.length} revertido(s).`
-            : `Profile imported! ${toApply.length} applied, ${toUnapply.length} reverted.`,
-        type: "success",
-        isLoading: false,
-        autoClose: 4000,
-      })
     } catch (err: any) {
       toast.error(
         language === "pt"
@@ -213,11 +218,6 @@ function Tweaks() {
       )
     }
   }
-
-  useEffect(() => {
-    loadTweaks()
-    loadToggleStates()
-  }, [])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -239,7 +239,7 @@ function Tweaks() {
       const fetchedTweaks = await invoke({
         channel: "tweaks:fetch",
       })
-      setTweaks(fetchedTweaks)
+      setAllTweaks(fetchedTweaks)
     } catch (error) {
       console.error("Error fetching tweaks:", error)
       log.error("Error fetching tweaks:", error)
@@ -263,6 +263,11 @@ function Tweaks() {
     }
   }
 
+  useEffect(() => {
+    loadTweaks()
+    loadToggleStates()
+  }, [])
+
   const runTweakChange = async (tweak: Tweak, targetState: boolean, reversible = true) => {
     if (pendingTweaks[tweak.name]) return
     const previousState = !!toggleStates[tweak.name]
@@ -272,7 +277,7 @@ function Tweaks() {
     setToggleStates((prev) => ({ ...prev, [tweak.name]: targetState }))
 
     const loadingToastId = toast.loading(
-      `${targetState ? (language === "pt" ? "Aplicando" : "Applying") : (language === "pt" ? "Desativando" : "Unapplying")} ${tweakTitle}...`,
+      `${targetState ? (language === "pt" ? "Aplicando" : "Applying") : language === "pt" ? "Desativando" : "Unapplying"} ${tweakTitle}...`,
     )
 
     try {
@@ -280,11 +285,12 @@ function Tweaks() {
         channel: targetState ? "tweak:apply" : "tweak:unapply",
         payload: tweak.name,
       })
-      if (result?.success === false) {
-        throw new Error(
-          result.error || `Failed to ${targetState ? "apply" : "unapply"} tweak: ${tweakTitle}`,
-        )
+      if (result.cancelled) {
+        setToggleStates((prev) => ({ ...prev, [tweak.name]: previousState }))
+        toast.dismiss(loadingToastId)
+        return
       }
+      if (!result.success) throw new Error(result.error)
       if (tweak.restart) {
         setNeedsRestart(true)
       }
@@ -297,12 +303,13 @@ function Tweaks() {
             : language === "pt"
               ? "desativado"
               : "unapplied"
-        }`,
-        type: targetState ? "success" : "info",
+        }${result.warning ? `. ${translateTweakMessage(result.warning, language)}` : ""}`,
+        type: result.warning ? "warning" : targetState ? "success" : "info",
         isLoading: false,
-        autoClose: 3000,
+        closeButton: true,
+        autoClose: result.warning ? false : 3000,
       })
-    } catch (error) {
+    } catch (error: any) {
       console.error(`Error ${targetState ? "applying" : "unapplying"} tweak ${tweakTitle}:`, error)
       log.error(`Error ${targetState ? "applying" : "unapplying"} tweak ${tweakTitle}:`, error)
 
@@ -316,10 +323,11 @@ function Tweaks() {
             : language === "pt"
               ? "Falha ao aplicar ajuste"
               : "Failed to apply tweak"
-        }: ${tweakTitle}`,
+        }: ${tweakTitle}. ${translateTweakMessage(error?.message, language)}`,
         type: "error",
         isLoading: false,
-        autoClose: 3000,
+        closeButton: true,
+        autoClose: false,
       })
     } finally {
       setPendingTweaks((prev) => {
@@ -330,45 +338,15 @@ function Tweaks() {
     }
   }
 
-  const applyTweak = async (tweak, _) => {
-    await runTweakChange(tweak, !toggleStates[tweak.name], true)
-  }
-
-  const applyNonReversibleTweak = async (tweak, _) => {
-    await runTweakChange(tweak, true, false)
-  }
-
-  const handleToggle = async (index) => {
-    const tweak: any = tweaks[index]
-
-    if (tweak.name === "optimize-nvidia-settings" && toggleStates[tweak.name]) {
-      setSelectedNvidiaTweak(tweak)
-      setSelectedNvidiaIndex(index)
-      setIsNvidiaModalOpen(true)
-      return
-    }
-
-    if (tweak.modal && !toggleStates[tweak.name]) {
+  const handleToggle = async (tweak: Tweak): Promise<void> => {
+    const turningOn = tweak.reversible === false || !toggleStates[tweak.name]
+    if ((tweak.modal || tweakCaution(tweak.name, systemInfo, language)?.skip) && turningOn) {
       setSelectedTweak(tweak)
-      setModalContent(tweak.modal)
+      setModalContent(tweak.modal ?? null)
       setIsModalOpen(true)
       return
     }
-
-    await applyTweak(tweak, index)
-  }
-
-  const handleButtonClick = async (index) => {
-    const tweak: Tweak = tweaks[index]
-
-    if (tweak.modal) {
-      setSelectedTweak(tweak)
-      setModalContent(tweak.modal)
-      setIsModalOpen(true)
-      return
-    }
-
-    await applyNonReversibleTweak(tweak, index)
+    await runTweakChange(tweak, turningOn, tweak.reversible !== false)
   }
 
   const forceReapplyTweak = async (tweak: Tweak) => {
@@ -383,30 +361,33 @@ function Tweaks() {
         channel: "tweak:apply",
         payload: tweak.name,
       })
-      if (result?.success === false) {
-        throw new Error(result.error || `Failed to reapply tweak: ${tweakTitle}`)
+      if (result.cancelled) {
+        toast.dismiss(loadingToastId)
+        return
       }
+      if (!result.success) throw new Error(result.error)
       if (tweak.restart) {
         setNeedsRestart(true)
       }
       toast.update(loadingToastId, {
-        render: `${tweakTitle} ${language === "pt" ? "reaplicado com sucesso" : "reapplied"}`,
-        type: "success",
+        render: `${tweakTitle} ${language === "pt" ? "reaplicado com sucesso" : "reapplied"}${result.warning ? `. ${translateTweakMessage(result.warning, language)}` : ""}`,
+        type: result.warning ? "warning" : "success",
         isLoading: false,
-        autoClose: 3000,
+        closeButton: true,
+        autoClose: result.warning ? false : 3000,
       })
-    } catch (error) {
+    } catch (error: any) {
       console.error(`Error reapplying tweak ${tweakTitle}:`, error)
       log.error(`Error reapplying tweak ${tweakTitle}:`, error)
       toast.update(loadingToastId, {
-        render: `${language === "pt" ? "Falha ao reaplicar ajuste" : "Failed to reapply tweak"}: ${tweakTitle}`,
+        render: `${language === "pt" ? "Falha ao reaplicar ajuste" : "Failed to reapply tweak"}: ${tweakTitle}. ${translateTweakMessage(error?.message, language)}`,
         type: "error",
         isLoading: false,
-        autoClose: 3000,
+        closeButton: true,
+        autoClose: false,
       })
     }
   }
-
 
   const categories = useMemo(
     () => ["All", ...new Set(tweaks.flatMap((t: any) => t.category || []).filter(Boolean))],
@@ -434,8 +415,16 @@ function Tweaks() {
 
       if (!matchesStatus) return false
 
-      const translatedTitle = translateTweakTitle(tweak.name, tweak.title || tweak.name, language).toLowerCase()
-      const translatedDesc = translateTweakDesc(tweak.name, tweak.description || "", language).toLowerCase()
+      const translatedTitle = translateTweakTitle(
+        tweak.name,
+        tweak.title || tweak.name,
+        language,
+      ).toLowerCase()
+      const translatedDesc = translateTweakDesc(
+        tweak.name,
+        tweak.description || "",
+        language,
+      ).toLowerCase()
       const rawTitle = (tweak.title || "").toLowerCase()
       const rawDesc = (tweak.description || "").toLowerCase()
       const tweakName = (tweak.name || "").toLowerCase()
@@ -468,7 +457,7 @@ function Tweaks() {
 
   const categoryIcons = {
     Performance: <Zap className="w-4 h-4  text-yellow-500" />,
-    GPU: <Gpu className="w-4 h-4 text-red-500" />,
+    GPU: <Gpu className="w-4 h-4 text-red-400" />,
     Privacy: <Shield className="w-4 h-4 text-green-500" />,
     Network: <Network className="w-4 h-4 text-orange-500" />,
     Appearance: <Paintbrush className="w-4 h-4 text-agb-primary" />,
@@ -481,7 +470,7 @@ function Tweaks() {
     return (
       <RootDiv>
         <div className="flex items-center justify-center h-64">
-          <div className="text-slate-400">{t("loadingSystemData")}</div>
+          <div className="text-agb-text-secondary">{t("loadingSystemData")}</div>
         </div>
       </RootDiv>
     )
@@ -499,9 +488,16 @@ function Tweaks() {
           <h3 className="text-xl font-semibold text-agb-text mb-3">
             {translateTweakTitle(selectedTweak?.name || "", selectedTweak?.title || "", language)}
           </h3>
-          <div className="text-agb-text-secondary text-sm leading-6 max-h-64 overflow-y-auto custom-scrollbar mb-6 prose prose-green marker:text-agb-secondary">
+          {selectedTweak && <CautionBox name={selectedTweak.name} className="mb-3" />}
+          <div className="text-agb-text-secondary text-sm leading-6 max-h-64 overflow-y-auto custom-scrollbar mb-6 prose dark:prose-invert marker:text-agb-secondary">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {String(translateTweakModal(selectedTweak?.name || "", (modalContent as string) || "", language))}
+              {String(
+                translateTweakModal(
+                  selectedTweak?.name || "",
+                  (modalContent as string) || "",
+                  language,
+                ),
+              )}
             </ReactMarkdown>
           </div>
           <div className="flex justify-end gap-3">
@@ -527,110 +523,23 @@ function Tweaks() {
           </div>
         </div>
       </Modal>
-      <Modal open={isNvidiaModalOpen} onClose={() => setIsNvidiaModalOpen(false)}>
-        <div className="bg-agb-card border border-agb-border rounded-2xl p-6 shadow-2xl max-w-xl w-full mx-4">
-          <div className="flex items-center gap-3.5 mb-4 pb-3.5 border-b border-agb-border">
-            <div className="w-10 h-10 rounded-xl bg-agb-primary/10 text-agb-primary flex items-center justify-center shrink-0">
-              <Shield size={20} />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-agb-text leading-tight">
-                {t("nvidiaRestoreTitle")}
-              </h3>
-              <p className="text-xs text-agb-text-secondary mt-0.5">
-                Painel de Controle NVIDIA • Configurações 3D
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3.5 mb-5">
-            <p className="text-xs text-agb-text-secondary leading-relaxed">
-              {t("nvidiaRestoreDesc")}
-            </p>
-
-            <div className="bg-agb-card border border-agb-border rounded-xl p-3.5 space-y-2.5 text-xs text-agb-text">
-              <div className="flex items-start gap-2.5">
-                <span className="w-4.5 h-4.5 rounded-full bg-agb-primary/15 text-agb-primary font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  1
-                </span>
-                <span className="leading-snug">{t("nvidiaRestoreStep1")}</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="w-4.5 h-4.5 rounded-full bg-agb-primary/15 text-agb-primary font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  2
-                </span>
-                <span className="leading-snug">{t("nvidiaRestoreStep2")}</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="w-4.5 h-4.5 rounded-full bg-agb-primary/15 text-agb-primary font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  3
-                </span>
-                <span className="leading-snug">{t("nvidiaRestoreStep3")}</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="w-4.5 h-4.5 rounded-full bg-agb-primary/15 text-agb-primary font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  4
-                </span>
-                <span className="leading-snug">{t("nvidiaRestoreStep4")}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 p-3 bg-agb-secondary/20 border border-agb-border rounded-xl">
-              <span className="text-xs text-agb-text-secondary">
-                {language === "pt" ? "Acesso rápido ao painel:" : "Quick access to panel:"}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  try {
-                    await invoke({ channel: "nvidia:open-control-panel" })
-                    toast.info(language === "pt" ? "Abrindo Painel NVIDIA..." : "Opening NVIDIA Control Panel...")
-                  } catch {
-                    toast.error(language === "pt" ? "Não foi possível abrir o Painel NVIDIA." : "Could not open NVIDIA Control Panel.")
-                  }
-                }}
-                className="flex items-center gap-1.5 h-8 px-3 text-xs font-medium whitespace-nowrap shrink-0"
-              >
-                <ExternalLink size={13} />
-                {t("btnOpenNvidiaPanel")}
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-agb-border">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsNvidiaModalOpen(false)}
-              className="h-8.5 px-4 text-xs"
-            >
-              {t("cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={async () => {
-                if (selectedNvidiaTweak && selectedNvidiaIndex >= 0) {
-                  setIsNvidiaModalOpen(false)
-                  await applyTweak(selectedNvidiaTweak, selectedNvidiaIndex)
-                }
-              }}
-              className="flex items-center gap-1.5 h-8.5 px-4 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              <CheckCircle2 size={14} />
-              {t("btnConfirmRestored")}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <PlanModal
+        plan={importPlan}
+        tweaks={tweaks}
+        onClose={() => setImportPlan(null)}
+        onFinished={loadToggleStates}
+      />
       <Modal open={!!detailsTweak} onClose={() => setDetailsTweak(null)}>
         {detailsTweak && (
           <div className="bg-agb-card border border-agb-border rounded-2xl p-5 shadow-2xl max-w-2xl w-full mx-4 max-h-[85vh] flex flex-col">
             <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-agb-border">
               <div>
                 <h3 className="text-lg font-semibold text-agb-text">
-                  {translateTweakTitle(detailsTweak.name, detailsTweak.title || detailsTweak.name, language)}
+                  {translateTweakTitle(
+                    detailsTweak.name,
+                    detailsTweak.title || detailsTweak.name,
+                    language,
+                  )}
                 </h3>
                 <p className="text-xs text-agb-text-secondary mt-1">
                   {translateTweakDesc(detailsTweak.name, detailsTweak.description || "", language)}
@@ -642,10 +551,13 @@ function Tweaks() {
             </div>
 
             <div className="overflow-y-auto custom-scrollbar space-y-4 pr-1 flex-1">
+              <CautionBox name={detailsTweak.name} />
               {detailsTweak.warning && (
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-300">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-                  <span>{translateTweakWarning(detailsTweak.name, detailsTweak.warning, language)}</span>
+                  <span>
+                    {translateTweakWarning(detailsTweak.name, detailsTweak.warning, language)}
+                  </span>
                 </div>
               )}
 
@@ -664,10 +576,14 @@ function Tweaks() {
                           : detailsTweak.deepDescription) || "",
                         language,
                       )
-                const shortDesc = translateTweakDesc(detailsTweak.name, detailsTweak.description || "", language)
+                const shortDesc = translateTweakDesc(
+                  detailsTweak.name,
+                  detailsTweak.description || "",
+                  language,
+                )
                 if (!rawModal || rawModal.trim() === shortDesc.trim()) return null
                 return (
-                  <div className="text-agb-text-secondary text-sm leading-6 prose prose-green marker:text-agb-secondary max-w-none">
+                  <div className="text-agb-text-secondary text-sm leading-6 prose dark:prose-invert marker:text-agb-secondary max-w-none">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{String(rawModal)}</ReactMarkdown>
                   </div>
                 )
@@ -676,7 +592,9 @@ function Tweaks() {
               {((detailsTweak as any).psapply || detailsTweak.applyScript) && (
                 <div>
                   <div className="text-xs font-semibold text-agb-text mb-1.5">
-                    {language === "pt" ? "Script de Aplicação (apply.ps1):" : "Apply Script (apply.ps1):"}
+                    {language === "pt"
+                      ? "Script de Aplicação (apply.ps1):"
+                      : "Apply Script (apply.ps1):"}
                   </div>
                   <pre className="p-3 rounded-xl bg-agb-bg border border-agb-border text-[11px] font-mono text-agb-text-secondary overflow-x-auto max-h-48 whitespace-pre-wrap">
                     {(detailsTweak as any).psapply || detailsTweak.applyScript}
@@ -687,7 +605,9 @@ function Tweaks() {
               {((detailsTweak as any).psunapply || detailsTweak.unapplyScript) && (
                 <div>
                   <div className="text-xs font-semibold text-agb-text mb-1.5">
-                    {language === "pt" ? "Script de Reversão (unapply.ps1):" : "Unapply Script (unapply.ps1):"}
+                    {language === "pt"
+                      ? "Script de Reversão (unapply.ps1):"
+                      : "Unapply Script (unapply.ps1):"}
                   </div>
                   <pre className="p-3 rounded-xl bg-agb-bg border border-agb-border text-[11px] font-mono text-agb-text-secondary overflow-x-auto max-h-48 whitespace-pre-wrap">
                     {(detailsTweak as any).psunapply || detailsTweak.unapplyScript}
@@ -763,7 +683,8 @@ function Tweaks() {
                     }`}
                   >
                     <CircleSlash className="w-3.5 h-3.5" />
-                    {language === "pt" ? "Apenas Desativados" : "Inactive Only"} ({inactiveTweaksCount})
+                    {language === "pt" ? "Apenas Desativados" : "Inactive Only"} (
+                    {inactiveTweaksCount})
                   </button>
                   <button
                     type="button"
@@ -774,7 +695,9 @@ function Tweaks() {
                         : "text-agb-text-secondary hover:text-amber-400"
                     }`}
                   >
-                    <Star className={`w-3.5 h-3.5 ${statusFilter === "favorites" ? "fill-white" : ""}`} />
+                    <Star
+                      className={`w-3.5 h-3.5 ${statusFilter === "favorites" ? "fill-white" : ""}`}
+                    />
                     {language === "pt" ? "Favoritos" : "Favorites"} ({favoriteTweaks.length})
                   </button>
                 </div>
@@ -792,7 +715,11 @@ function Tweaks() {
                     size="sm"
                     onClick={handleExportProfile}
                     className="px-2.5! py-1.5! text-xs flex items-center gap-1.5 h-auto"
-                    title={language === "pt" ? "Salvar ajustes ativos em .json" : "Export active tweaks to .json"}
+                    title={
+                      language === "pt"
+                        ? "Salvar ajustes ativos em .json"
+                        : "Export active tweaks to .json"
+                    }
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{language === "pt" ? "Exportar" : "Export"}</span>
@@ -802,7 +729,11 @@ function Tweaks() {
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
                     className="px-2.5! py-1.5! text-xs flex items-center gap-1.5 h-auto"
-                    title={language === "pt" ? "Carregar perfil de ajustes .json" : "Import tweaks profile .json"}
+                    title={
+                      language === "pt"
+                        ? "Carregar perfil de ajustes .json"
+                        : "Import tweaks profile .json"
+                    }
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{language === "pt" ? "Importar" : "Import"}</span>
@@ -834,46 +765,55 @@ function Tweaks() {
                 })}
               </div>
               <div className="flex gap-5 items-center">
-                <p className="text-sm text-agb-text-muted">
-                  {t("reapplyTip")}
-                </p>
+                <p className="text-sm text-agb-text-muted">{t("reapplyTip")}</p>
               </div>
             </div>
           </div>
 
           <div className="flex flex-col gap-3">
             {sortedTweaks.length > 0 ? (
-              sortedTweaks.map((tweak, _) => {
-                const originalIndex = tweaks.indexOf(tweak)
+              sortedTweaks.map((tweak) => {
                 const isActive = !!toggleStates[tweak.name]
                 const compatibility = isTweakCompatible(tweak)
+                const effect = fpsEffect(tweak.name, tweak.category, language)
 
                 const cardContent = (
-                  <div className="p-4 sm:px-5 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="p-4 @lg:px-5 @lg:py-4 flex flex-col @2xl:flex-row @2xl:items-center justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
                         {tweak.warning && (
-                          <Tooltip content={translateTweakWarning(tweak.name, tweak.warning, language)} delay={0.3} side="bottom">
-                            <div className="p-1 dark:bg-red-900/50 bg-red-300 rounded-md hover:bg-red-800 dark:hover:bg-red-900/80 transition-colors shrink-0">
-                              <AlertTriangle className="w-3.5 h-3.5 dark:text-red-400 text-red-600 hover:text-white" />
-                            </div>
-                          </Tooltip>
-                        )}
-                        {tweak.recommended && (
                           <Tooltip
-                            content={language === "pt" ? "Ajuste Recomendado" : "Recommended Tweak"}
+                            content={translateTweakWarning(tweak.name, tweak.warning, language)}
                             delay={0.3}
                             side="bottom"
                           >
-                            <div className="p-1 bg-green-500/50 rounded-md hover:bg-green-500/80 transition-colors shrink-0">
-                              <Star className="w-3.5 h-3.5 text-white fill-white" />
+                            <div className="p-1 bg-red-500/15 rounded-md shrink-0">
+                              <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
                             </div>
                           </Tooltip>
                         )}
+                        {tweak.recommended &&
+                          !tweakCaution(tweak.name, systemInfo, language)?.skip && (
+                            <Tooltip
+                              content={
+                                language === "pt" ? "Ajuste Recomendado" : "Recommended Tweak"
+                              }
+                              delay={0.3}
+                              side="bottom"
+                            >
+                              <div className="p-1 bg-green-500/50 rounded-md hover:bg-green-500/80 transition-colors shrink-0">
+                                <Star className="w-3.5 h-3.5 text-white fill-white" />
+                              </div>
+                            </Tooltip>
+                          )}
                         {tweak.addedversion &&
                           isNewInCurrentVersion(tweak.addedversion, CURRENT_VERSION) && (
                             <Tooltip
-                              content={language === "pt" ? `Novo no AGB ${tweak.addedversion}` : `New in AGB ${tweak.addedversion}`}
+                              content={
+                                language === "pt"
+                                  ? `Novo no AGB ${tweak.addedversion}`
+                                  : `New in AGB ${tweak.addedversion}`
+                              }
                               delay={0.3}
                               side="bottom"
                             >
@@ -885,7 +825,11 @@ function Tweaks() {
                         {tweak.updatedversion &&
                           isUpdatedInCurrentVersion(tweak.updatedversion, CURRENT_VERSION) && (
                             <Tooltip
-                              content={language === "pt" ? `Atualizado no AGB ${tweak.updatedversion}` : `Updated in AGB ${tweak.updatedversion}`}
+                              content={
+                                language === "pt"
+                                  ? `Atualizado no AGB ${tweak.updatedversion}`
+                                  : `Updated in AGB ${tweak.updatedversion}`
+                              }
                               delay={0.3}
                               side="bottom"
                             >
@@ -894,27 +838,38 @@ function Tweaks() {
                               </div>
                             </Tooltip>
                           )}
-                        {(Array.isArray(tweak.category)
-                          ? tweak.category
-                          : [tweak.category]
-                        ).map((cat) => {
-                          const translatedCat = t(`cat${cat}`) || cat
-                          return (
-                            <Tooltip
-                              key={cat}
-                              content={language === "pt" ? `Otimização de ${translatedCat}` : `${translatedCat} Optimization`}
-                              delay={0.3}
-                              side="bottom"
-                            >
-                              <div className="p-1 bg-agb-accent rounded-md hover:bg-agb-bg transition-colors text-agb-text shrink-0">
-                                {categoryIcons[cat] || categoryIcons["General"]}
-                              </div>
-                            </Tooltip>
-                          )
-                        })}
+                        {(Array.isArray(tweak.category) ? tweak.category : [tweak.category]).map(
+                          (cat) => {
+                            const translatedCat = t(`cat${cat}`) || cat
+                            return (
+                              <Tooltip
+                                key={cat}
+                                content={
+                                  language === "pt"
+                                    ? `Otimização de ${translatedCat}`
+                                    : `${translatedCat} Optimization`
+                                }
+                                delay={0.3}
+                                side="bottom"
+                              >
+                                <div className="p-1 bg-agb-accent rounded-md hover:bg-agb-bg transition-colors text-agb-text shrink-0">
+                                  {categoryIcons[cat] || categoryIcons["General"]}
+                                </div>
+                              </Tooltip>
+                            )
+                          },
+                        )}
                         {tweak.risk && (
                           <Tooltip
-                            content={tweak.risk === "safe" ? (language === "pt" ? "Seguro de usar" : "Safe to use") : (language === "pt" ? "Usar com cuidado" : "Use with caution")}
+                            content={
+                              tweak.risk === "safe"
+                                ? language === "pt"
+                                  ? "Seguro de usar"
+                                  : "Safe to use"
+                                : language === "pt"
+                                  ? "Usar com cuidado"
+                                  : "Use with caution"
+                            }
                             delay={0.3}
                             side="bottom"
                           >
@@ -922,19 +877,25 @@ function Tweaks() {
                               {tweak.risk === "safe" && (
                                 <>
                                   <ShieldCheck className="w-3.5 h-3.5 text-green-500 shrink-0" />
-                                  <span className="text-[11px] font-medium whitespace-nowrap">{t("safe")}</span>
+                                  <span className="text-[11px] font-medium whitespace-nowrap">
+                                    {t("safe")}
+                                  </span>
                                 </>
                               )}
                               {tweak.risk === "risky" && (
                                 <>
                                   <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                                  <span className="text-[11px] font-medium whitespace-nowrap">{t("risky")}</span>
+                                  <span className="text-[11px] font-medium whitespace-nowrap">
+                                    {t("risky")}
+                                  </span>
                                 </>
                               )}
                               {tweak.risk === "caution" && (
                                 <>
                                   <AlertTriangle className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
-                                  <span className="text-[11px] font-medium whitespace-nowrap">{t("caution")}</span>
+                                  <span className="text-[11px] font-medium whitespace-nowrap">
+                                    {t("caution")}
+                                  </span>
                                 </>
                               )}
                             </div>
@@ -949,15 +910,21 @@ function Tweaks() {
                         <p className="text-agb-text-secondary text-sm leading-relaxed mt-1">
                           {translateTweakDesc(tweak.name, tweak.description, language)}
                         </p>
+                        {effect && <p className="text-agb-text-muted text-xs mt-1">{effect}</p>}
+                        <CautionBox name={tweak.name} className="mt-2" />
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0 self-end md:self-center">
+                    <div className="flex items-center gap-3 shrink-0 self-end @2xl:self-center">
                       {isActive && isAltHeld && tweak.reversible !== false && (
                         <Button
                           variant="primary"
                           className="px-2.5! py-1! text-xs flex items-center gap-1.5 h-auto animate-pulse"
-                          title={language === "pt" ? "Forçar reaplicação do ajuste" : "Force reapply tweak"}
+                          title={
+                            language === "pt"
+                              ? "Forçar reaplicação do ajuste"
+                              : "Force reapply tweak"
+                          }
                           onClick={(e) => {
                             e.preventDefault()
                             e.stopPropagation()
@@ -990,7 +957,9 @@ function Tweaks() {
                             : "border-agb-border bg-agb-accent/40 text-agb-text-muted hover:text-amber-400"
                         }`}
                       >
-                        <Star className={`w-3.5 h-3.5 ${favoriteTweaks.includes(tweak.name) ? "fill-amber-400" : ""}`} />
+                        <Star
+                          className={`w-3.5 h-3.5 ${favoriteTweaks.includes(tweak.name) ? "fill-amber-400" : ""}`}
+                        />
                       </button>
 
                       <Button
@@ -1015,7 +984,11 @@ function Tweaks() {
                       <Button
                         variant="secondary"
                         className="px-2! py-1! text-xs flex items-center gap-1 h-auto text-agb-text-secondary hover:text-agb-text"
-                        title={language === "pt" ? "Ver Detalhes e Scripts PowerShell" : "View Details & PowerShell Scripts"}
+                        title={
+                          language === "pt"
+                            ? "Ver Detalhes e Scripts PowerShell"
+                            : "View Details & PowerShell Scripts"
+                        }
                         onClick={(e) => {
                           e.preventDefault()
                           e.stopPropagation()
@@ -1027,8 +1000,8 @@ function Tweaks() {
 
                       {!compatibility.compatible && (
                         <Tooltip content={compatibility.reason} delay={0.3} side="left">
-                          <div className="p-1.5 bg-orange-500/50 rounded-lg hover:bg-orange-500/80 transition-colors">
-                            <Monitor className="w-4 h-4 text-orange-300" />
+                          <div className="p-1.5 bg-orange-500/15 rounded-lg hover:bg-orange-500/25 transition-colors">
+                            <Monitor className="w-4 h-4 text-orange-400" />
                           </div>
                         </Tooltip>
                       )}
@@ -1039,8 +1012,13 @@ function Tweaks() {
                           side="left"
                         >
                           <Toggle
+                            label={translateTweakTitle(
+                              tweak.name,
+                              tweak.title || tweak.name,
+                              language,
+                            )}
                             checked={isActive}
-                            onChange={() => handleToggle(originalIndex)}
+                            onChange={() => handleToggle(tweak)}
                             disabled={!compatibility.compatible || !!pendingTweaks[tweak.name]}
                           />
                         </Tooltip>
@@ -1050,7 +1028,7 @@ function Tweaks() {
                           side="left"
                         >
                           <Button
-                            onClick={() => handleButtonClick(originalIndex)}
+                            onClick={() => handleToggle(tweak)}
                             disabled={!compatibility.compatible || !!pendingTweaks[tweak.name]}
                             className="px-3! py-1! text-xs font-medium h-auto leading-none"
                           >
@@ -1064,7 +1042,7 @@ function Tweaks() {
 
                 return tweak.name === "debloat-windows" ? (
                   <div
-                    key={originalIndex}
+                    key={tweak.name}
                     className="animate-border-spin rounded-xl p-[1px] w-full"
                     style={{
                       background:
@@ -1075,7 +1053,7 @@ function Tweaks() {
                   </div>
                 ) : (
                   <Card
-                    key={originalIndex}
+                    key={tweak.name}
                     className={`p-0 w-full transition-all duration-200 ${
                       isActive ? "border-agb-primary/50 bg-agb-card/90" : "hover:border-agb-border"
                     }`}
@@ -1090,10 +1068,16 @@ function Tweaks() {
                   <Search className="w-10 h-10 text-agb-text-secondary" />
                 </div>
                 <h3 className="text-xl font-medium mb-2 text-agb-text">
-                  {isLoading ? t("loading") : (language === "pt" ? "Nenhum ajuste encontrado" : "No tweaks found")}
+                  {isLoading
+                    ? t("loading")
+                    : language === "pt"
+                      ? "Nenhum ajuste encontrado"
+                      : "No tweaks found"}
                 </h3>
                 <p className="text-agb-text-secondary">
-                  {language === "pt" ? "Tente ajustar sua pesquisa ou filtros." : "Try adjusting your search or filters."}
+                  {language === "pt"
+                    ? "Tente ajustar sua pesquisa ou filtros."
+                    : "Try adjusting your search or filters."}
                 </p>
                 {activeCategory !== "All" && (
                   <div className="mt-4">
@@ -1103,7 +1087,9 @@ function Tweaks() {
                       onClick={() => setActiveCategory("All")}
                       className="mx-auto flex items-center gap-2"
                     >
-                      {language === "pt" ? "Limpar filtro de categoria (Ver Todos)" : "Clear category filter (Show All)"}
+                      {language === "pt"
+                        ? "Limpar filtro de categoria (Ver Todos)"
+                        : "Clear category filter (Show All)"}
                     </Button>
                   </div>
                 )}

@@ -1,0 +1,55 @@
+name: Release
+
+# Pushing a tag such as v1.1.0 builds and tests the app and leaves a draft release.
+# Nothing reaches the users until the draft is published by hand.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: The tag must match package.json
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:TAG -ne "v$version") { throw "Tag $env:TAG, but package.json says $version" }
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
+      - run: pnpm build:vite
+
+      - run: pnpm exec electron-builder --win --publish never
+
+      - run: pnpm test:smoke
+
+      - name: Draft release
+        run: |
+          $files = @(Get-ChildItem dist -File | Where-Object { $_.Name -match '\.(exe|zip|blockmap)$' -or $_.Name -eq 'latest.yml' })
+          $files | Where-Object Extension -in '.exe', '.zip' | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt
+          gh release create $env:TAG --draft --verify-tag --title "AGB $env:TAG" --generate-notes @($files.FullName) dist/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw "The release could not be created" }

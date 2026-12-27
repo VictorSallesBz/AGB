@@ -1,14 +1,11 @@
 {
   "title": "Disable Multiplane Overlay (MPO)",
   "name": "disable-mpo",
-  "category": [
-    "Performance",
-    "Gaming",
-    "GPU"
-  ],
-  "recommended": true,
+  "category": ["Performance", "Gaming", "GPU"],
+  "recommended": false,
   "reversible": true,
+  "warning": "Only use it if you see flickering or black screens. Without MPO, windowed and borderless games may lose G-SYNC/FreeSync and get more latency.",
   "risk": "safe",
   "restart": true,
-  "description": "Disables Windows Desktop Window Manager MPO to fix flickering, black screens, and micro-stutters on NVIDIA and AMD GPUs."
+  "description": "Turns off Windows MPO. Only worth it if you see flickering, black screens or stutters on NVIDIA or AMD GPUs."
 }

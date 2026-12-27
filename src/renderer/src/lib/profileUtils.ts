@@ -1,10 +1,13 @@
+import { tweakCaution } from "./tweakCautions"
+
 /**
  * Utility functions for optimization profiles
  */
 
 /**
  * Filters profile tweaks to only include tweaks that are compatible with the system's hardware.
- * Specifically handles GPU vendor-specific optimizations (NVIDIA vs AMD).
+ * Handles GPU vendor-specific optimizations (NVIDIA vs AMD) and leaves out what can lower
+ * performance on this computer.
  *
  * @param tweakNames Array of tweak IDs in the profile
  * @param systemInfo System information object from useSystemStore
@@ -15,13 +18,15 @@ export function getFilteredProfileTweaks(tweakNames: string[], systemInfo?: any)
 
   const isNvidia = Boolean(
     systemInfo?.isNvidia ||
-    (typeof systemInfo?.gpu_model === "string" && /nvidia|geforce|rtx|gtx/i.test(systemInfo.gpu_model))
+    (typeof systemInfo?.gpu_model === "string" &&
+      /nvidia|geforce|rtx|gtx/i.test(systemInfo.gpu_model)),
   )
 
   const isAmd = Boolean(
     systemInfo?.isAmd ||
     (typeof systemInfo?.gpu_model === "string" && /amd|radeon/i.test(systemInfo.gpu_model)) ||
-    (typeof systemInfo?.integrated_gpu === "string" && /amd|radeon/i.test(systemInfo.integrated_gpu))
+    (typeof systemInfo?.integrated_gpu === "string" &&
+      /amd|radeon/i.test(systemInfo.integrated_gpu)),
   )
 
   return tweakNames.filter((name) => {
@@ -35,7 +40,7 @@ export function getFilteredProfileTweaks(tweakNames: string[], systemInfo?: any)
       return isAmd && !isNvidia
     }
 
-    return true
+    return !tweakCaution(name, systemInfo, "en")?.skip
   })
 }
 
@@ -53,7 +58,9 @@ export function getExcessProfileTweaks(
   targetProfileTweaks: string[],
   allProfileTweaks: Set<string>,
 ): string[] {
-  return activeTweaks.filter((name) => allProfileTweaks.has(name) && !targetProfileTweaks.includes(name))
+  return activeTweaks.filter(
+    (name) => allProfileTweaks.has(name) && !targetProfileTweaks.includes(name),
+  )
 }
 
 /**
@@ -72,6 +79,8 @@ export function isProfileFullyActive(
   if (profileTweaks.length === 0) return false
   const allActive = profileTweaks.every((name) => activeTweaks.includes(name))
   if (!allActive) return false
-  const hasExcess = activeTweaks.some((name) => allProfileTweaks.has(name) && !profileTweaks.includes(name))
+  const hasExcess = activeTweaks.some(
+    (name) => allProfileTweaks.has(name) && !profileTweaks.includes(name),
+  )
   return !hasExcess
 }

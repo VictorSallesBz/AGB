@@ -6,7 +6,7 @@ foreach ($adapter in $displayAdapters) {
     if ($adapter.PSChildName -match '^\d{4}$') {
         $adapterPath = $adapter.PSPath
         $props = Get-ItemProperty -Path $adapterPath -ErrorAction SilentlyContinue
-        if ($props.DriverDesc -match "AMD|Radeon|ATI" -or $props.EnableUlps -ne $null) {
+        if ($props.DriverDesc -match "\b(AMD|Radeon|ATI)\b" -or $props.EnableUlps -ne $null) {
             Write-Host "Restoring default settings on $($props.DriverDesc)..." -ForegroundColor Yellow
             Set-ItemProperty -Path $adapterPath -Name "EnableUlps" -Value 1 -Type DWord -Force
             Set-ItemProperty -Path $adapterPath -Name "EnableUlps_NA" -Value 1 -Type DWord -Force

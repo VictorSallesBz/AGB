@@ -3,6 +3,9 @@
   "title": "Menu Show Delay Zero",
   "risk": "safe",
   "deepDescription": "Reduces the menu show delay to 0ms for faster UI response by editing the 'MenuShowDelay' registry key.",
-  "description": "Removes the delay when opening menus.",
-  "category": ["Performance", "Appearance"]
+  "description": "Sets context menu popup delay to 0ms for instant UI responsiveness.",
+  "category": [
+    "Performance",
+    "Appearance"
+  ]
 }

@@ -2,8 +2,12 @@
   "title": "Enable Game Mode",
   "name": "enable-game-mode",
   "risk": "safe",
-  "category": ["General", "Performance", "Gaming"],
-  "description": "Enables Game Mode on windows",
+  "category": [
+    "General",
+    "Performance",
+    "Gaming"
+  ],
+  "description": "Turns on Windows Game Mode, which prioritizes the game and holds back updates while you play.",
   "deepDescription": "Enables the game mode feature on windows to improve performance and reduce latency. altough it not all users see a performance boost or may even cause worse performance. its recommended to test with and without to see if it works for you.",
   "links": [
     {

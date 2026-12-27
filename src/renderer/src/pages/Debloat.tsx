@@ -1,10 +1,18 @@
 import { useState, useEffect, useCallback, useMemo } from "react"
 import RootDiv from "@/components/rootdiv"
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@/components/ui/table"
 import Checkbox from "@/components/ui/Checkbox"
 import Button from "@/components/ui/button"
-import Modal from "@/components/ui/modal"
-import { invoke } from "@/lib/electron"
+import ConfirmModal from "@/components/ConfirmModal"
+import Toggle from "@/components/ui/Toggle"
+import { invoke, listen } from "@/lib/electron"
 import {
   AppWindow,
   ArrowDown,
@@ -13,7 +21,6 @@ import {
   RotateCw,
   Search,
   Trash2,
-  TriangleAlert,
   Package,
   Rocket,
   Cog,
@@ -21,6 +28,7 @@ import {
 import { toast } from "react-toastify"
 import { LargeInput } from "@/components/ui/input"
 import useLanguageStore from "@/store/languageStore"
+import useRestartStore from "@/store/restartState"
 
 interface InstalledApp {
   id: string
@@ -29,33 +37,48 @@ interface InstalledApp {
   version: string
   installDate: string
   icon?: string
-  uninstallString: string
-  quietUninstallString: string
   isStoreApp: boolean
-  packageName: string
   size?: number
+}
+
+interface UninstallResult {
+  id: string
+  name: string
+  success: boolean
+  needsRestart?: boolean
+  /** The uninstaller ended and the app is still there, usually because its window was closed. */
+  unfinished?: boolean
+  error?: string
+}
+
+const LOCATION_LABELS = {
+  HKCU: { pt: "Registro (usuário)", en: "Registry (user)" },
+  HKLM: { pt: "Registro (sistema)", en: "Registry (system)" },
+  HKLM32: { pt: "Registro (sistema, 32 bits)", en: "Registry (system, 32-bit)" },
+  FolderUser: { pt: "Pasta Inicializar (usuário)", en: "Startup folder (user)" },
+  FolderCommon: { pt: "Pasta Inicializar (todos)", en: "Startup folder (all users)" },
+  Service: { pt: "Serviço", en: "Service" },
+  Task: { pt: "Tarefa agendada", en: "Scheduled task" },
 }
 
 interface StartupApp {
   id: string
   name: string
   command: string
-  location: "HKCU" | "HKLM" | "FolderUser" | "FolderCommon" | "Service" | "Task"
-  locationLabel: string
+  location: keyof typeof LOCATION_LABELS
   enabled: boolean
   sourceType: "registry" | "folder" | "service" | "task"
-  filePath?: string
-  fileName?: string
-  serviceName?: string
-  taskPath?: string
   protectedReason?: string
   icon?: string
 }
 
 type SubTab = "installed" | "startup" | "services"
 type SortField = "name" | "publisher" | "version" | "installDate" | "size"
-type StartupSortField = "name" | "locationLabel" | "command" | "status"
+type StartupSortField = "name" | "location" | "command" | "status"
 type SortOrder = "asc" | "desc"
+
+const sortState = (active: boolean, order: SortOrder): "ascending" | "descending" | undefined =>
+  active ? (order === "asc" ? "ascending" : "descending") : undefined
 
 function formatSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return "-"
@@ -122,6 +145,12 @@ function Debloat() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [uninstalling, setUninstalling] = useState(false)
+  const [currentApp, setCurrentApp] = useState("")
+  const setNeedsRestart = useRestartStore((state) => state.setNeedsRestart)
+  const locationLabel = useCallback(
+    (item: StartupApp): string => LOCATION_LABELS[item.location][language],
+    [language],
+  )
   const [showConfirm, setShowConfirm] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
   const [sortField, setSortField] = useState<SortField>("name")
@@ -164,25 +193,8 @@ function Debloat() {
     loadStartupApps()
   }, [loadApps, loadStartupApps])
 
-  useEffect(() => {
-    const onProgress = () => {
-      setUninstalling(true)
-    }
-    const onComplete = () => {
-      setUninstalling(false)
-      toast.success(t("uninstallComplete"))
-      setSelected(new Set())
-      loadApps()
-    }
-
-    window.electron.ipcRenderer.on("uninstall-progress", onProgress)
-    window.electron.ipcRenderer.on("uninstall-complete", onComplete)
-
-    return () => {
-      window.electron.ipcRenderer.removeAllListeners("uninstall-progress")
-      window.electron.ipcRenderer.removeAllListeners("uninstall-complete")
-    }
-  }, [loadApps, t])
+  // Name of the app being removed right now; the uninstallers run one after the other.
+  useEffect(() => listen("uninstall-progress", (name) => setCurrentApp(String(name ?? ""))), [])
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -256,7 +268,7 @@ function Debloat() {
       return (
         app.name.toLowerCase().includes(term) ||
         app.command.toLowerCase().includes(term) ||
-        app.locationLabel.toLowerCase().includes(term)
+        locationLabel(app).toLowerCase().includes(term)
       )
     })
 
@@ -266,8 +278,8 @@ function Debloat() {
         const statusA = a.enabled ? 1 : 0
         const statusB = b.enabled ? 1 : 0
         result = statusA - statusB
-      } else if (startupSortField === "locationLabel") {
-        result = a.locationLabel.localeCompare(b.locationLabel)
+      } else if (startupSortField === "location") {
+        result = locationLabel(a).localeCompare(locationLabel(b))
       } else if (startupSortField === "command") {
         result = a.command.localeCompare(b.command)
       } else {
@@ -275,43 +287,40 @@ function Debloat() {
       }
       return startupSortOrder === "asc" ? result : -result
     })
-  }, [activeTab, startupOnlyApps, serviceOnlyApps, startupSearchTerm, startupSortField, startupSortOrder])
+  }, [
+    activeTab,
+    startupOnlyApps,
+    serviceOnlyApps,
+    startupSearchTerm,
+    startupSortField,
+    startupSortOrder,
+    locationLabel,
+  ])
 
   const handleToggleStartup = async (appItem: StartupApp) => {
     if (appItem.protectedReason) {
       toast.info(
         language === "pt"
-          ? `${appItem.name} é protegido (${appItem.protectedReason}) para evitar falhas em jogos.`
-          : `${appItem.name} is protected (${appItem.protectedReason}) to prevent game issues.`,
+          ? `${appItem.name} é protegido (${appItem.protectedReason}) e não pode ser alterado por aqui.`
+          : `${appItem.name} is protected (${appItem.protectedReason}) and cannot be changed here.`,
       )
       return
     }
     setTogglingId(appItem.id)
     const nextEnabled = !appItem.enabled
     try {
-      const res = await invoke({
+      const result = await invoke({
         channel: "toggle-startup-app",
-        payload: {
-          name: appItem.name,
-          location: appItem.location,
-          enabled: nextEnabled,
-          sourceType: appItem.sourceType,
-          fileName: appItem.fileName,
-          serviceName: appItem.serviceName,
-          taskPath: appItem.taskPath,
-        },
+        payload: { id: appItem.id, enabled: nextEnabled },
       })
-      if (res?.success) {
-        setStartupApps((prev) =>
-          prev.map((item) => (item.id === appItem.id ? { ...item, enabled: nextEnabled } : item)),
-        )
-        toast.success(t("startupToggleSuccess"))
-      } else {
-        toast.error(t("startupToggleError"))
-      }
-    } catch (err) {
+      if (!result.success) throw new Error(result.error)
+      setStartupApps((prev) =>
+        prev.map((item) => (item.id === appItem.id ? { ...item, enabled: nextEnabled } : item)),
+      )
+      toast.success(t("startupToggleSuccess"))
+    } catch (err: any) {
       console.error("Failed to toggle startup app:", err)
-      toast.error(t("startupToggleError"))
+      toast.error(`${t("startupToggleError")} ${err.message}`)
     } finally {
       setTogglingId(null)
     }
@@ -321,54 +330,82 @@ function Debloat() {
     return apps.filter((a) => selected.has(a.id)).map((a) => a.name)
   }, [apps, selected])
 
-  async function handleUninstall() {
+  async function handleUninstall(): Promise<void> {
     setShowConfirm(false)
     setUninstalling(true)
-    const selectedApps = apps.filter((a) => selected.has(a.id))
+    const isPt = language === "pt"
     try {
-      const result = await invoke({
+      const { results }: { results: UninstallResult[] } = await invoke({
         channel: "uninstall-apps",
-        payload: selectedApps,
+        payload: [...selected],
       })
-      if (!result?.success) {
-        toast.error(
-          language === "pt"
-            ? "Alguns aplicativos não puderam ser desinstalados."
-            : "Some apps could not be uninstalled.",
+      const removed = results.filter((r) => r.success)
+      const names = (list: UninstallResult[]): string => list.map((r) => r.name).join(", ")
+      if (removed.length > 0) {
+        toast.success(`${isPt ? "Desinstalado(s)" : "Uninstalled"}: ${names(removed)}`)
+      }
+      const restart = results.filter((r) => r.needsRestart)
+      if (restart.length > 0) {
+        setNeedsRestart(true)
+        toast.info(
+          `${isPt ? "Reinicie o computador para concluir" : "Restart the computer to finish"}: ${names(restart)}`,
         )
       }
-    } catch (err) {
+      const unfinished = results.filter((r) => !r.success && r.unfinished)
+      if (unfinished.length > 0) {
+        toast.warning(
+          `${isPt ? "O desinstalador foi fechado, mas o aplicativo continua instalado" : "The uninstaller was closed, but the app is still installed"}: ${names(unfinished)}`,
+          { autoClose: false },
+        )
+      }
+      for (const failure of results.filter((r) => !r.success && !r.unfinished && !r.needsRestart)) {
+        toast.error(
+          `${isPt ? "Falha ao desinstalar" : "Failed to uninstall"} ${failure.name}: ${failure.error ?? ""}`,
+          { autoClose: false },
+        )
+      }
+    } catch (err: any) {
       console.error("Uninstall failed:", err)
       toast.error(
-        language === "pt" ? "Falha ao desinstalar aplicativos." : "Failed to uninstall apps.",
+        `${isPt ? "Falha ao desinstalar aplicativos" : "Failed to uninstall apps"}: ${err.message}`,
       )
     } finally {
       setUninstalling(false)
+      setCurrentApp("")
+      setSelected(new Set())
+      await refreshApps()
     }
   }
 
+  // "All" refers to the rows on screen; apps selected before a search stay selected.
   const allSelected =
-    filteredAndSortedApps.length > 0 && selected.size === filteredAndSortedApps.length
-  const someSelected = selected.size > 0 && !allSelected
+    filteredAndSortedApps.length > 0 && filteredAndSortedApps.every((a) => selected.has(a.id))
 
-  function toggleAll() {
-    if (allSelected) {
-      setSelected(new Set())
-    } else {
-      setSelected(new Set(filteredAndSortedApps.map((a) => a.id)))
-    }
+  function toggleAll(): void {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      for (const { id } of filteredAndSortedApps) {
+        if (allSelected) next.delete(id)
+        else next.add(id)
+      }
+      return next
+    })
   }
 
   function toggleOne(id: string) {
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (!next.delete(id)) next.add(id)
       return next
     })
   }
 
-  function refreshApps() {
-    invoke({ channel: "reload-installed-apps" }).then(loadApps)
+  async function refreshApps(): Promise<void> {
+    setLoading(true)
+    await invoke({ channel: "reload-installed-apps" }).catch((err) =>
+      console.error("Failed to reload installed apps:", err),
+    )
+    await loadApps()
   }
 
   const renderSortIndicator = (field: SortField) => {
@@ -398,12 +435,12 @@ function Debloat() {
   }
 
   return (
-    <RootDiv className="flex flex-col w-full h-full pb-10">
+    <RootDiv>
       {/* Sub-tabs Switcher */}
-      <div className="flex items-center gap-1.5 bg-agb-card border border-agb-border rounded-xl p-1.5 w-fit mb-6">
+      <div className="flex items-center gap-1.5 bg-agb-card border border-agb-border rounded-xl p-1.5 w-fit max-w-full overflow-x-auto no-scrollbar mb-6">
         <button
           onClick={() => setActiveTab("installed")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer active:scale-95 ${
+          className={`flex items-center gap-2 px-3 @2xl:px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all cursor-pointer active:scale-95 ${
             activeTab === "installed"
               ? "bg-agb-primary text-white shadow-md shadow-agb-primary/20"
               : "text-agb-text-secondary hover:text-agb-text hover:bg-agb-accent/30"
@@ -420,7 +457,7 @@ function Debloat() {
 
         <button
           onClick={() => setActiveTab("startup")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer active:scale-95 ${
+          className={`flex items-center gap-2 px-3 @2xl:px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all cursor-pointer active:scale-95 ${
             activeTab === "startup"
               ? "bg-agb-primary text-white shadow-md shadow-agb-primary/20"
               : "text-agb-text-secondary hover:text-agb-text hover:bg-agb-accent/30"
@@ -441,14 +478,14 @@ function Debloat() {
 
         <button
           onClick={() => setActiveTab("services")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer active:scale-95 ${
+          className={`flex items-center gap-2 px-3 @2xl:px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all cursor-pointer active:scale-95 ${
             activeTab === "services"
               ? "bg-agb-primary text-white shadow-md shadow-agb-primary/20"
               : "text-agb-text-secondary hover:text-agb-text hover:bg-agb-accent/30"
           }`}
         >
           <Cog className="w-4 h-4" />
-          <span>{language === "pt" ? "Serviços (services.msc)" : "Services (services.msc)"}</span>
+          <span>{language === "pt" ? "Serviços" : "Services"}</span>
           {startupLoading && startupApps.length === 0 ? (
             <span className="text-xs px-2 py-0.5 rounded-full bg-black/20 font-mono animate-pulse">
               ...
@@ -463,42 +500,30 @@ function Debloat() {
 
       {activeTab === "installed" && (
         <>
-          <Modal open={showConfirm} onClose={() => setShowConfirm(false)}>
-            <div className="bg-agb-card border border-agb-border rounded-2xl p-6 shadow-xl max-w-md w-full mx-4">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-full bg-red-500/20">
-                  <TriangleAlert className="w-6 h-6 text-red-500" />
-                </div>
-                <h3 className="text-xl font-semibold text-agb-text">{t("confirmUninstall")}</h3>
-              </div>
-              <p className="text-sm text-agb-text-secondary mb-4">
-                {language === "pt"
-                  ? `Isso desinstalará os seguintes ${selectedNames.length} aplicativo(s) selecionado(s):`
-                  : `This will uninstall the following ${selectedNames.length} app${selectedNames.length !== 1 ? "s" : ""}:`}
-              </p>
-              <ul className="max-h-48 overflow-y-auto custom-scrollbar space-y-1 mb-6">
-                {selectedNames.map((name) => (
-                  <li
-                    key={name}
-                    className="text-sm text-agb-text bg-agb-accent/50 rounded px-3 py-1.5"
-                  >
-                    {name}
-                  </li>
-                ))}
-              </ul>
-              <div className="flex justify-end gap-3">
-                <Button variant="secondary" onClick={() => setShowConfirm(false)}>
-                  {t("cancel")}
-                </Button>
-                <Button variant="danger" onClick={handleUninstall} disabled={uninstalling}>
-                  {uninstalling ? t("uninstalling") : t("uninstall")}
-                </Button>
-              </div>
-            </div>
-          </Modal>
+          <ConfirmModal
+            open={showConfirm}
+            title={t("confirmUninstall")}
+            confirmLabel={t("uninstall")}
+            danger
+            onConfirm={handleUninstall}
+            onClose={() => setShowConfirm(false)}
+          >
+            <p className="mb-3">
+              {language === "pt"
+                ? "Estes aplicativos serão desinstalados. Alguns abrem a própria janela de desinstalação e esperam sua resposta."
+                : "These apps will be uninstalled. Some open their own uninstall window and wait for your answer."}
+            </p>
+            <ul className="max-h-48 overflow-y-auto space-y-1">
+              {selectedNames.map((name) => (
+                <li key={name} className="text-agb-text bg-agb-accent/50 rounded px-3 py-1">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </ConfirmModal>
 
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
-            <div className="relative w-full md:w-96">
+          <div className="flex flex-col @2xl:flex-row items-start @2xl:items-center justify-between gap-4 mb-4">
+            <div className="relative w-full @2xl:w-96">
               <LargeInput
                 placeholder={t("searchAppsPlaceholder")}
                 className="w-full"
@@ -508,7 +533,7 @@ function Debloat() {
               />
             </div>
 
-            <div className="flex items-center gap-2 self-end md:self-auto">
+            <div className="flex items-center gap-2 self-end @2xl:self-auto">
               <Button
                 variant="secondary"
                 size="sm"
@@ -527,7 +552,7 @@ function Debloat() {
                 className="flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                {uninstalling ? t("uninstalling") : t("uninstallSelected")}
+                {uninstalling ? `${t("uninstalling")} ${currentApp}` : t("uninstallSelected")}
                 {selected.size > 0 && ` (${selected.size})`}
               </Button>
             </div>
@@ -536,10 +561,18 @@ function Debloat() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
-                  <Checkbox checked={allSelected || someSelected} onChange={toggleAll} />
+                  <Checkbox
+                    ariaLabel={t("selectAll")}
+                    checked={allSelected}
+                    indeterminate={
+                      !allSelected && filteredAndSortedApps.some((a) => selected.has(a.id))
+                    }
+                    onChange={toggleAll}
+                  />
                 </TableHead>
                 <TableHead
                   onClick={() => handleSort("name")}
+                  sort={sortState(sortField === "name", sortOrder)}
                   className="cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
@@ -549,6 +582,7 @@ function Debloat() {
                 </TableHead>
                 <TableHead
                   onClick={() => handleSort("publisher")}
+                  sort={sortState(sortField === "publisher", sortOrder)}
                   className="cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
@@ -558,6 +592,7 @@ function Debloat() {
                 </TableHead>
                 <TableHead
                   onClick={() => handleSort("version")}
+                  sort={sortState(sortField === "version", sortOrder)}
                   className="cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
@@ -567,6 +602,7 @@ function Debloat() {
                 </TableHead>
                 <TableHead
                   onClick={() => handleSort("installDate")}
+                  sort={sortState(sortField === "installDate", sortOrder)}
                   className="cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
@@ -576,6 +612,7 @@ function Debloat() {
                 </TableHead>
                 <TableHead
                   onClick={() => handleSort("size")}
+                  sort={sortState(sortField === "size", sortOrder)}
                   className="cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
@@ -608,6 +645,7 @@ function Debloat() {
                     <td className="p-4 align-middle text-agb-text w-10">
                       <div onClick={(e) => e.stopPropagation()}>
                         <Checkbox
+                          ariaLabel={app.name}
                           checked={selected.has(app.id)}
                           onChange={() => toggleOne(app.id)}
                         />
@@ -642,8 +680,8 @@ function Debloat() {
 
       {(activeTab === "startup" || activeTab === "services") && (
         <>
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
-            <div className="relative w-full md:w-96">
+          <div className="flex flex-col @2xl:flex-row items-start @2xl:items-center justify-between gap-4 mb-4">
+            <div className="relative w-full @2xl:w-96">
               <LargeInput
                 placeholder={
                   activeTab === "services"
@@ -659,7 +697,7 @@ function Debloat() {
               />
             </div>
 
-            <div className="flex items-center gap-2 self-end md:self-auto">
+            <div className="flex items-center gap-2 self-end @2xl:self-auto">
               <Button
                 variant="secondary"
                 size="sm"
@@ -678,6 +716,7 @@ function Debloat() {
               <TableRow>
                 <TableHead
                   onClick={() => handleStartupSort("name")}
+                  sort={sortState(startupSortField === "name", startupSortOrder)}
                   className="w-64 cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
@@ -692,16 +731,18 @@ function Debloat() {
                   </div>
                 </TableHead>
                 <TableHead
-                  onClick={() => handleStartupSort("locationLabel")}
+                  onClick={() => handleStartupSort("location")}
+                  sort={sortState(startupSortField === "location", startupSortOrder)}
                   className="w-44 cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>{t("colStartupLocation")}</span>
-                    {renderStartupSortIndicator("locationLabel")}
+                    {renderStartupSortIndicator("location")}
                   </div>
                 </TableHead>
                 <TableHead
                   onClick={() => handleStartupSort("command")}
+                  sort={sortState(startupSortField === "command", startupSortOrder)}
                   className="cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-1.5">
@@ -711,6 +752,7 @@ function Debloat() {
                 </TableHead>
                 <TableHead
                   onClick={() => handleStartupSort("status")}
+                  sort={sortState(startupSortField === "status", startupSortOrder)}
                   className="w-36 text-right cursor-pointer select-none group"
                 >
                   <div className="flex items-center justify-end gap-1.5">
@@ -744,7 +786,9 @@ function Debloat() {
                         <AppIcon
                           icon={item.icon}
                           name={item.name}
-                          fallbackIcon={<Rocket className="w-3.5 h-3.5 text-agb-primary shrink-0" />}
+                          fallbackIcon={
+                            <Rocket className="w-3.5 h-3.5 text-agb-primary shrink-0" />
+                          }
                         />
                         <span className="truncate max-w-[240px]" title={item.name}>
                           {item.name}
@@ -752,72 +796,57 @@ function Debloat() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <span className="text-xs px-2.5 py-1 rounded-md bg-agb-muted text-agb-muted-foreground font-mono whitespace-nowrap">
-                        {item.locationLabel}
+                      <span className="text-xs px-2.5 py-1 rounded-md bg-agb-accent text-agb-text-secondary font-mono whitespace-nowrap">
+                        {locationLabel(item)}
                       </span>
                     </TableCell>
                     <TableCell
-                      className="text-xs text-agb-muted-foreground font-mono max-w-xs md:max-w-md truncate"
+                      className="text-xs text-agb-text-secondary font-mono max-w-xs @2xl:max-w-md truncate"
                       title={item.command}
                     >
                       {item.command}
                     </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-3">
-                          {item.protectedReason ? (
-                            <span
-                              className="text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium"
-                              title={
-                                language === "pt"
-                                  ? `Protegido (${item.protectedReason})`
-                                  : `Protected (${item.protectedReason})`
-                              }
-                            >
-                              {item.protectedReason}
-                            </span>
-                          ) : (
-                            <span
-                              className={`text-xs font-semibold ${item.enabled ? "text-emerald-400" : "text-agb-muted-foreground"}`}
-                            >
-                              {item.sourceType === "service"
-                                ? item.enabled
-                                  ? language === "pt"
-                                    ? "Automático"
-                                    : "Automatic"
-                                  : "Manual"
-                                : item.enabled
-                                  ? t("enabled")
-                                  : t("disabled")}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            disabled={togglingId === item.id || !!item.protectedReason}
-                            onClick={() => handleToggleStartup(item)}
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-3">
+                        {item.protectedReason ? (
+                          <span
+                            className="text-xs px-2 py-0.5 rounded whitespace-nowrap bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium"
                             title={
-                              item.protectedReason
-                                ? language === "pt"
-                                  ? `Protegido (${item.protectedReason})`
-                                  : `Protected (${item.protectedReason})`
-                                : undefined
+                              language === "pt"
+                                ? `Protegido (${item.protectedReason})`
+                                : `Protected (${item.protectedReason})`
                             }
-                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                              item.enabled ? "bg-emerald-500" : "bg-agb-muted"
-                            } ${togglingId === item.id || item.protectedReason ? "opacity-50 cursor-not-allowed" : ""}`}
                           >
-                            <span
-                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                                item.enabled ? "translate-x-4" : "translate-x-0"
-                              }`}
-                            />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                            {item.protectedReason}
+                          </span>
+                        ) : (
+                          <span
+                            className={`text-xs font-semibold ${item.enabled ? "text-emerald-400" : "text-agb-text-secondary"}`}
+                          >
+                            {item.sourceType === "service"
+                              ? item.enabled
+                                ? language === "pt"
+                                  ? "Automático"
+                                  : "Automatic"
+                                : "Manual"
+                              : item.enabled
+                                ? t("enabled")
+                                : t("disabled")}
+                          </span>
+                        )}
+                        <Toggle
+                          label={item.name}
+                          checked={item.enabled}
+                          onChange={() => handleToggleStartup(item)}
+                          disabled={togglingId === item.id || !!item.protectedReason}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
           <p className="text-sm text-agb-text-secondary mt-2 pb-8">
             {activeTab === "services"
               ? language === "pt"

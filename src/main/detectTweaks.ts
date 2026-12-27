@@ -1,7 +1,7 @@
 import { executePowerShell } from "./powershell"
 import log from "electron-log"
 
-const DETECTION_SCRIPT = `
+export const DETECTION_SCRIPT = `
 $results = @{}
 
 function Get-RegVal($path, $name) {
@@ -140,7 +140,8 @@ $results['enable-optimization-for-windowed-games'] = [bool]($winGames -and ($win
 # hide-taskview-and-widgets
 $tv = Get-RegVal 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' 'ShowTaskViewButton'
 $da = Get-RegVal 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' 'TaskbarDa'
-$results['hide-taskview-and-widgets'] = ($tv -eq 0 -and $da -eq 0)
+$webExperience = Get-AppxPackage *WebExperience* -ErrorAction SilentlyContinue
+$results['hide-taskview-and-widgets'] = ($tv -eq 0 -and ($da -eq 0 -or -not $webExperience))
 
 # menu-show-delay-zero
 $menu = Get-RegVal 'HKCU:\\Control Panel\\Desktop' 'MenuShowDelay'
@@ -152,9 +153,10 @@ $resp = Get-RegVal 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Mult
 $results['optimize-network-settings'] = (($net -eq -1 -or $net -eq 4294967295) -and ($resp -ne $null -and $resp -le 10))
 
 # optimize-input-lag
-$mouQueue = Get-RegVal 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\mouclass\\Parameters' 'DataQueueSize'
-$kbdQueue = Get-RegVal 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\kbdclass\\Parameters' 'DataQueueSize'
-$results['optimize-input-lag'] = ($mouQueue -gt 0 -and $mouQueue -le 64 -and $kbdQueue -gt 0 -and $kbdQueue -le 64)
+$sticky = Get-RegVal 'HKCU:\\Control Panel\\Accessibility\\StickyKeys' 'Flags'
+$filter = Get-RegVal 'HKCU:\\Control Panel\\Accessibility\\Keyboard Response' 'Flags'
+$toggle = Get-RegVal 'HKCU:\\Control Panel\\Accessibility\\ToggleKeys' 'Flags'
+$results['optimize-input-lag'] = ($sticky -eq '506' -and $filter -eq '122' -and $toggle -eq '58')
 
 # optimize-amd-settings
 try {
@@ -230,10 +232,12 @@ $results['show-seconds-in-taskbar-clock'] = $secActive
 # agb-power-plan & ultimate-performance-plan
 try {
     $plan = powercfg -getactivescheme
-    $isPerf = [bool]($plan -match 'High performance|Alto desempenho|Ultimate Performance|Desempenho M.ximo|8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c|e9a42b02-d5df-448d-aa00-03f14749eb61')
-    $isUltimate = [bool]($plan -match 'Ultimate Performance|Desempenho M.ximo|M.ximo rendimiento|e9a42b02-d5df-448d-aa00-03f14749eb61')
-    $results['agb-power-plan'] = $isPerf
-    $results['ultimate-performance-plan'] = $isUltimate
+    $gamingPlan = Get-RegVal 'HKLM:\\SOFTWARE\\AGB' 'GamingPowerPlan'
+    $ultimatePlan = Get-RegVal 'HKLM:\\SOFTWARE\\AGB' 'UltimatePowerPlan'
+    $isGaming = [bool]($gamingPlan -and "$plan" -like "*$gamingPlan*")
+    # AGB up to 1.0.0 changed the Windows High performance plan instead of creating its own
+    $results['agb-power-plan'] = ($isGaming -or [bool]("$plan" -match '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'))
+    $results['ultimate-performance-plan'] = (-not $isGaming -and [bool](($ultimatePlan -and "$plan" -like "*$ultimatePlan*") -or "$plan" -match 'Ultimate Performance|Desempenho M.ximo|M.ximo rendimiento|e9a42b02-d5df-448d-aa00-03f14749eb61'))
 } catch {
     $results['agb-power-plan'] = $false
     $results['ultimate-performance-plan'] = $false
@@ -324,7 +328,7 @@ $results['remove-explorer-home-and-gallery'] = ($lt -eq 1)
 
 # enable-numlock-on-startup
 $nl = Get-RegVal 'HKCU:\\Control Panel\\Keyboard' 'InitialKeyboardIndicators'
-$results['enable-numlock-on-startup'] = ($nl -eq '2')
+$results['enable-numlock-on-startup'] = ($nl -in '2', '2147483650')
 
 # disable-lockscreen
 $nls = Get-RegVal 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization' 'NoLockScreen'
@@ -343,7 +347,7 @@ ConvertTo-Json $results -Compress
 
 export async function detectSystemTweaks(): Promise<Record<string, boolean>> {
   try {
-    const result = await executePowerShell(null, {
+    const result = await executePowerShell({
       script: DETECTION_SCRIPT,
       name: "detect-tweaks",
     })

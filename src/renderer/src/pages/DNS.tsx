@@ -4,7 +4,17 @@ import RootDiv from "@/components/rootdiv"
 import Button from "@/components/ui/button"
 import Modal from "@/components/ui/modal"
 import { toast } from "react-toastify"
-import { Globe, Shield, Settings, RotateCw, AlertCircle, Info, LoaderCircle, Activity, Zap } from "lucide-react"
+import {
+  Globe,
+  Shield,
+  Settings,
+  RotateCw,
+  AlertCircle,
+  Info,
+  LoaderCircle,
+  Activity,
+  Zap,
+} from "lucide-react"
 import { Cloud } from "lucide-react"
 import log from "electron-log/renderer"
 import { Check, X } from "lucide-react"
@@ -115,12 +125,21 @@ const dnsProviders = [
   },
 ]
 
+const customProvider = {
+  id: "custom",
+  description: "",
+  features: [],
+  color: "",
+  icon: <Settings className="w-5 h-5" />,
+}
+
 export default function DNSPage() {
   const { t, language, tDns } = useLanguageStore()
   const [selectedProvider, setSelectedProvider] = useState<DNSProvider | null>(null)
   const [currentDNS, setCurrentDNS] = useState<Array<{ adapter: string; servers: string }> | null>(
     null,
   )
+  const [currentError, setCurrentError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [customDNS, setCustomDNS] = useState({ primary: "", secondary: "" })
@@ -209,38 +228,36 @@ export default function DNSPage() {
     }
   }
 
-  useEffect(() => {
-    getCurrentDNS()
-  }, [])
-
-  const getCurrentDNS = async () => {
+  const getCurrentDNS = async (): Promise<void> => {
+    setCurrentDNS(null)
+    setCurrentError(null)
     try {
-      const result = await invoke({
-        channel: "dns:get-current",
-      })
-
-      if (result.success) {
-        setCurrentDNS(result.data)
-      }
-    } catch (error) {
-      console.error("Error getting current DNS:", error)
+      const result = await invoke({ channel: "dns:get-current" })
+      if (result.success) setCurrentDNS(result.data)
+      else setCurrentError(result.error || "")
+    } catch (error: any) {
+      setCurrentError(error.message)
       log.error("Error getting current DNS:", error)
     }
   }
+
+  useEffect(() => {
+    getCurrentDNS()
+  }, [])
 
   const [flushingDNS, setFlushingDNS] = useState(false)
 
   const handleFlushDNS = async () => {
     toast.dismiss()
     setFlushingDNS(true)
-    const toastId = toast.loading(language === "pt" ? "Limpando cache DNS do Windows..." : "Flushing DNS cache...")
+    const toastId = toast.loading(
+      language === "pt" ? "Limpando cache DNS do Windows..." : "Flushing DNS cache...",
+    )
     try {
-      await invoke({
-        channel: "run-powershell",
-        payload: { script: "ipconfig /flushdns", name: "flush-dns" },
-      })
+      const result = await invoke({ channel: "dns:flush-cache" })
+      if (!result.success) throw new Error(result.error)
       toast.update(toastId, {
-        render: t("flushDnsSuccess") || (language === "pt" ? "Cache DNS do Windows limpo com sucesso!" : "Windows DNS cache flushed successfully!"),
+        render: t("flushDnsSuccess"),
         type: "success",
         isLoading: false,
         autoClose: 3000,
@@ -258,11 +275,15 @@ export default function DNSPage() {
     }
   }
 
-  const applyDNS = async (provider) => {
+  const nameOf = (name: string): string =>
+    language === "pt" && name === "Automatic (DHCP)" ? "Automático (DHCP)" : name
+
+  const applyDNS = async (provider: Pick<DNSProvider, "id" | "name">): Promise<void> => {
+    const name = nameOf(provider.name)
     toast.dismiss()
     setLoading(true)
     const toastId = toast.loading(
-      language === "pt" ? `Aplicando DNS ${provider.name}...` : `Applying ${provider.name} DNS...`,
+      language === "pt" ? `Aplicando DNS ${name}...` : `Applying ${name} DNS...`,
     )
 
     try {
@@ -270,8 +291,8 @@ export default function DNSPage() {
       if (provider.id === "custom") {
         payload = {
           dnsType: "custom",
-          primaryDNS: customDNS.primary,
-          secondaryDNS: customDNS.secondary,
+          primaryDNS: customDNS.primary.trim(),
+          secondaryDNS: customDNS.secondary.trim(),
         }
       } else {
         payload = {
@@ -286,7 +307,7 @@ export default function DNSPage() {
 
       if (result.success) {
         toast.update(toastId, {
-          render: `${provider.name} ${language === "pt" ? "DNS aplicado com sucesso!" : "DNS applied successfully!"}`,
+          render: `${name} ${language === "pt" ? "DNS aplicado com sucesso!" : "DNS applied successfully!"}`,
           type: "success",
           isLoading: false,
           autoClose: 3000,
@@ -309,16 +330,15 @@ export default function DNSPage() {
     }
   }
 
-  const openConfirmationModal = (provider) => {
+  const openConfirmationModal = (provider: DNSProvider): void => {
     setSelectedProvider(provider)
     setModalOpen(true)
   }
 
-  const validateCustomDNS = (dns) => {
-    // regex is weird
+  const validateCustomDNS = (dns: string): boolean => {
     const ipRegex =
       /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/
-    return ipRegex.test(dns)
+    return ipRegex.test(dns.trim())
   }
 
   const isCustomDNSValid = () => {
@@ -348,12 +368,16 @@ export default function DNSPage() {
         setPingResults(sorted)
       } else {
         toast.error(
-          language === "pt" ? `Falha no teste de ping: ${result.error}` : `Ping test failed: ${result.error}`,
+          language === "pt"
+            ? `Falha no teste de ping: ${result.error}`
+            : `Ping test failed: ${result.error}`,
         )
       }
     } catch (error: any) {
       toast.error(
-        language === "pt" ? `Falha no teste de ping: ${error.message}` : `Ping test failed: ${error.message}`,
+        language === "pt"
+          ? `Falha no teste de ping: ${error.message}`
+          : `Ping test failed: ${error.message}`,
       )
       log.error("Failed to ping DNS servers:", error)
     } finally {
@@ -376,28 +400,34 @@ export default function DNSPage() {
             <>
               <p className="mb-4">
                 {t("confirmDNSChangeText")}{" "}
-                <span className="text-agb-primary font-medium">{selectedProvider.name}</span>.
+                <span className="text-agb-primary font-medium">
+                  {nameOf(selectedProvider.name)}
+                </span>
+                .
               </p>
               <div className="bg-agb-border-secondary border border-agb-border p-3 rounded-md mb-4">
                 <div className="text-sm">
                   <div>
-                    <strong>{language === "pt" ? "Primário:" : "Primary:"}</strong> {selectedProvider.primary}
+                    <strong>{language === "pt" ? "Primário:" : "Primary:"}</strong>{" "}
+                    {selectedProvider.primary}
                   </div>
                   <div>
-                    <strong>{language === "pt" ? "Secundário:" : "Secondary:"}</strong> {selectedProvider.secondary}
+                    <strong>{language === "pt" ? "Secundário:" : "Secondary:"}</strong>{" "}
+                    {selectedProvider.secondary}
                   </div>
                 </div>
               </div>
-              <p className="text-sm text-agb-text-secondary mb-4">
-                {t("dnsFlushWarning")}
-              </p>
+              <p className="text-sm text-agb-text-secondary mb-4">{t("dnsFlushWarning")}</p>
             </>
           )}
           <div className="flex justify-end gap-2">
             <Button onClick={() => setModalOpen(false)} variant="secondary">
               {t("cancel")}
             </Button>
-            <Button onClick={() => applyDNS(selectedProvider)} disabled={loading}>
+            <Button
+              onClick={() => selectedProvider && applyDNS(selectedProvider)}
+              disabled={loading}
+            >
               {loading ? (language === "pt" ? "Aplicando..." : "Applying...") : t("apply")}
             </Button>
           </div>
@@ -412,9 +442,10 @@ export default function DNSPage() {
               <h2 className="font-semibold">{t("testPingIpTitle")}</h2>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2 mb-3">
+            <div className="flex flex-col @lg:flex-row gap-2 mb-3">
               <input
                 type="text"
+                aria-label={t("testPingIpTitle")}
                 value={singleIp}
                 onChange={(e) => setSingleIp(e.target.value)}
                 onKeyDown={(e) => {
@@ -473,7 +504,7 @@ export default function DNSPage() {
             {/* Ping result card */}
             {singlePingResult && (
               <div
-                className={`mt-3 p-3 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 ${
+                className={`mt-3 p-3 rounded-xl border flex flex-col @lg:flex-row items-start @lg:items-center justify-between gap-2 ${
                   singlePingResult.status === "success" && singlePingResult.latency !== null
                     ? singlePingResult.latency < 30
                       ? "bg-green-500/10 border-green-500/30 text-green-400"
@@ -509,14 +540,18 @@ export default function DNSPage() {
                     <div className="text-xs text-agb-text-secondary">
                       {singlePingResult.status === "success" && singlePingResult.latency !== null
                         ? `${language === "pt" ? "Tempo de resposta" : "Response time"}: ${singlePingResult.latency}ms`
-                        : (language === "pt" ? "Sem resposta do servidor ou pacote perdido." : "No response or packet lost.")}
+                        : language === "pt"
+                          ? "Sem resposta do servidor ou pacote perdido."
+                          : "No response or packet lost."}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 self-end sm:self-auto">
+                <div className="flex items-center gap-3 self-end @lg:self-auto">
                   {singlePingResult.status === "success" && singlePingResult.latency !== null && (
-                    <span className="text-xl font-bold font-mono">{singlePingResult.latency}ms</span>
+                    <span className="text-xl font-bold font-mono">
+                      {singlePingResult.latency}ms
+                    </span>
                   )}
                   <Button
                     size="sm"
@@ -532,9 +567,11 @@ export default function DNSPage() {
           </Card>
 
           <Card className="p-4 mb-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-              <h2 className="font-semibold text-agb-text">{language === "pt" ? "Configurações de DNS Atuais" : "Current DNS Settings"}</h2>
-              <div className="flex items-center gap-2 self-end sm:self-auto">
+            <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-3 mb-3">
+              <h2 className="font-semibold text-agb-text">
+                {language === "pt" ? "Configurações de DNS Atuais" : "Current DNS Settings"}
+              </h2>
+              <div className="flex items-center gap-2 self-end @lg:self-auto">
                 <Button
                   onClick={handleFlushDNS}
                   disabled={flushingDNS}
@@ -543,9 +580,15 @@ export default function DNSPage() {
                   className="flex items-center gap-1.5 text-xs font-medium"
                 >
                   <Zap className="w-3.5 h-3.5 text-amber-500" />
-                  <span>{t("flushDnsBtn") || (language === "pt" ? "Limpar Cache DNS (Flush)" : "Flush DNS Cache")}</span>
+                  <span>{t("flushDnsBtn")}</span>
                 </Button>
-                <Button onClick={getCurrentDNS} variant="secondary" size="sm" title={language === "pt" ? "Atualizar" : "Refresh"}>
+                <Button
+                  onClick={getCurrentDNS}
+                  variant="secondary"
+                  size="sm"
+                  title={language === "pt" ? "Atualizar" : "Refresh"}
+                  aria-label={language === "pt" ? "Atualizar" : "Refresh"}
+                >
                   <RotateCw className="w-3.5 h-3.5" />
                 </Button>
               </div>
@@ -553,8 +596,8 @@ export default function DNSPage() {
 
             {currentDNS && currentDNS.length > 0 ? (
               <div className="space-y-2">
-                {currentDNS.map((dns, index) => (
-                  <div key={index} className="flex items-center gap-2 text-sm">
+                {currentDNS.map((dns) => (
+                  <div key={dns.adapter} className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-emerald-400" />
                     <span className="font-medium text-agb-text">{dns.adapter}:</span>
                     <span className="text-agb-text-secondary font-mono text-xs">{dns.servers}</span>
@@ -562,16 +605,35 @@ export default function DNSPage() {
                 ))}
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-sm text-agb-text-secondary">
-                <AlertCircle className="w-4 h-4" />
-                <span>{language === "pt" ? "Carregando informações de rede..." : "Loading Network Info, this may take a while..."}</span>
+              <div
+                className="flex items-center gap-2 text-sm text-agb-text-secondary"
+                role="status"
+              >
+                {!currentDNS && currentError === null ? (
+                  <LoaderCircle className="w-4 h-4 animate-spin" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-amber-400" />
+                )}
+                <span>
+                  {currentError !== null
+                    ? `${language === "pt" ? "Não foi possível ler a configuração de rede" : "Could not read the network settings"}: ${currentError}`
+                    : currentDNS
+                      ? language === "pt"
+                        ? "Nenhuma conexão com a internet foi encontrada."
+                        : "No internet connection was found."
+                      : language === "pt"
+                        ? "Carregando informações de rede..."
+                        : "Loading network information..."}
+                </span>
               </div>
             )}
           </Card>
 
           <Card className="p-4 mb-4">
             <div className="flex items-center gap-3 mb-3">
-              <h2 className="font-semibold text-agb-text">{language === "pt" ? "Encontrar DNS Mais Rápido" : "Find Fastest DNS"}</h2>
+              <h2 className="font-semibold text-agb-text">
+                {language === "pt" ? "Encontrar DNS Mais Rápido" : "Find Fastest DNS"}
+              </h2>
               <Button
                 onClick={testAllPing}
                 disabled={pingLoading}
@@ -602,34 +664,38 @@ export default function DNSPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-emerald-400 font-medium">
                         {language === "pt" ? "DNS Mais Rápido: " : "Fastest DNS: "}
-                        {language === "pt" && getLowestPingServer()!.name === "Automatic (DHCP)"
-                          ? "Automático (DHCP)"
-                          : getLowestPingServer()!.name}{" "}
-                        ({getLowestPingServer()!.server}) - {getLowestPingServer()!.latency}ms
+                        {nameOf(getLowestPingServer()!.name)} ({getLowestPingServer()!.server}) -{" "}
+                        {getLowestPingServer()!.latency}ms
                       </span>
                     </div>
                   </div>
                 )}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-2">
                   {pingResults.map((result, index) => (
                     <div
                       key={index}
                       className="flex items-center justify-between p-2.5 bg-agb-card border border-agb-border rounded-xl text-sm"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-agb-text">
-                          {language === "pt" && result.name === "Automatic (DHCP)"
-                            ? "Automático (DHCP)"
-                            : result.name}
+                        <span className="font-medium text-agb-text">{nameOf(result.name)}</span>
+                        <span className="text-xs font-mono text-agb-text-secondary">
+                          ({result.server})
                         </span>
-                        <span className="text-xs font-mono text-agb-text-secondary">({result.server})</span>
                       </div>
                       <div className="flex items-center gap-2">
                         {result.latency !== null ? (
-                          <span className="text-emerald-400 font-semibold font-mono">{result.latency}ms</span>
+                          <span className="text-emerald-400 font-semibold font-mono">
+                            {result.latency}ms
+                          </span>
                         ) : (
                           <span className="text-red-400 text-xs">
-                            {result.status === "timeout" ? (language === "pt" ? "Tempo Esgotado" : "Timeout") : (language === "pt" ? "Erro" : "Error")}
+                            {result.status === "timeout"
+                              ? language === "pt"
+                                ? "Tempo Esgotado"
+                                : "Timeout"
+                              : language === "pt"
+                                ? "Erro"
+                                : "Error"}
                           </span>
                         )}
                       </div>
@@ -641,11 +707,13 @@ export default function DNSPage() {
 
             {!pingResults && !pingLoading && (
               <p className="text-sm text-agb-text-secondary">
-                {language === "pt" ? "Testar todos os servidores DNS para encontrar o de menor latência." : "Test all DNS servers to find the one with the lowest ping."}
+                {language === "pt"
+                  ? "Testar todos os servidores DNS para encontrar o de menor latência."
+                  : "Test all DNS servers to find the one with the lowest ping."}
               </p>
             )}
           </Card>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 gap-4 mb-4">
             {dnsProviders.map((provider) => {
               const translated = tDns(provider.id, provider.description, provider.features)
               const displayDesc = translated.description
@@ -655,21 +723,20 @@ export default function DNSPage() {
                 <Card
                   key={provider.id}
                   onClick={() => openConfirmationModal(provider)}
-                  disabled={loading}
                   className="bg-agb-card border border-agb-border p-4.5 rounded-xl hover:border-agb-primary/60 hover:shadow-md transition-all text-left cursor-pointer group flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-start gap-3 mb-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-agb-accent/40 ${provider.color}`}>
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-agb-accent/40 ${provider.color}`}
+                      >
                         {provider.icon}
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between">
                           <h3 className="font-semibold text-sm text-agb-text truncate">
-                            {language === "pt" && provider.id === "automatic"
-                              ? "Automático (DHCP)"
-                              : provider.name}
+                            {nameOf(provider.name)}
                           </h3>
                           {provider.recommended && (
                             <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-agb-primary/15 text-agb-primary border border-agb-primary/30 shrink-0 ml-1">
@@ -687,7 +754,10 @@ export default function DNSPage() {
                   </div>
                   <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-agb-border/40">
                     {displayFeatures.map((feature, index) => (
-                      <span key={index} className="px-2 py-0.5 bg-agb-accent/50 border border-agb-border/60 text-[11px] text-agb-text-secondary rounded-md font-medium">
+                      <span
+                        key={index}
+                        className="px-2 py-0.5 bg-agb-accent/50 border border-agb-border/60 text-[11px] text-agb-text-secondary rounded-md font-medium"
+                      >
                         {feature}
                       </span>
                     ))}
@@ -700,28 +770,32 @@ export default function DNSPage() {
           <Card className="p-4 mb-8">
             <div className="flex items-center gap-3 mb-4">
               <Settings className="w-5 h-5 text-purple-500" />
-              <h2 className="font-semibold">{language === "pt" ? "DNS Personalizado" : "Custom DNS"}</h2>
+              <h2 className="font-semibold">
+                {language === "pt" ? "DNS Personalizado" : "Custom DNS"}
+              </h2>
             </div>
 
             <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">{t("primaryDNS")}</label>
+                  <label htmlFor="dns-primary" className="block text-sm font-medium mb-2">
+                    {t("primaryDNS")}
+                  </label>
                   <input
+                    id="dns-primary"
                     type="text"
                     value={customDNS.primary}
-                    onChange={(e) =>
-                      setCustomDNS((prev) => ({ ...prev, primary: e.target.value }))
-                    }
+                    onChange={(e) => setCustomDNS((prev) => ({ ...prev, primary: e.target.value }))}
                     placeholder={language === "pt" ? "ex: 1.1.1.1" : "e.g., 1.1.1.1"}
                     className="w-full px-3 py-2 bg-agb-border border border-agb-border-secondary rounded-lg text-agb-text focus:outline-hidden focus:border-agb-primary"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">
+                  <label htmlFor="dns-secondary" className="block text-sm font-medium mb-2">
                     {t("secondaryDNS")}
                   </label>
                   <input
+                    id="dns-secondary"
                     type="text"
                     value={customDNS.secondary}
                     onChange={(e) =>
@@ -746,17 +820,23 @@ export default function DNSPage() {
                   {customPingResults.primary && (
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        {customPingResults.primary.status === "success" && customPingResults.primary.latency !== null ? (
+                        {customPingResults.primary.status === "success" &&
+                        customPingResults.primary.latency !== null ? (
                           <Check className="w-4 h-4 text-green-500" />
                         ) : (
                           <X className="w-4 h-4 text-red-500" />
                         )}
                         <span className="font-medium text-agb-text">{t("primaryDNS")}:</span>
-                        <span className="text-agb-text-secondary font-mono">{customDNS.primary}</span>
+                        <span className="text-agb-text-secondary font-mono">
+                          {customDNS.primary}
+                        </span>
                       </div>
                       <div>
-                        {customPingResults.primary.status === "success" && customPingResults.primary.latency !== null ? (
-                          <span className="text-green-500 font-semibold font-mono">{customPingResults.primary.latency}ms</span>
+                        {customPingResults.primary.status === "success" &&
+                        customPingResults.primary.latency !== null ? (
+                          <span className="text-green-500 font-semibold font-mono">
+                            {customPingResults.primary.latency}ms
+                          </span>
                         ) : (
                           <span className="text-red-400 text-xs">{t("pingStatusTimeout")}</span>
                         )}
@@ -766,17 +846,25 @@ export default function DNSPage() {
                   {customPingResults.secondary && (
                     <div className="flex items-center justify-between border-t border-agb-border/40 pt-2">
                       <div className="flex items-center gap-2">
-                        {customPingResults.secondary.status === "success" && customPingResults.secondary.latency !== null ? (
+                        {customPingResults.secondary.status === "success" &&
+                        customPingResults.secondary.latency !== null ? (
                           <Check className="w-4 h-4 text-green-500" />
                         ) : (
                           <X className="w-4 h-4 text-red-500" />
                         )}
-                        <span className="font-medium text-agb-text">{language === "pt" ? "Secundário:" : "Secondary:"}</span>
-                        <span className="text-agb-text-secondary font-mono">{customDNS.secondary}</span>
+                        <span className="font-medium text-agb-text">
+                          {language === "pt" ? "Secundário:" : "Secondary:"}
+                        </span>
+                        <span className="text-agb-text-secondary font-mono">
+                          {customDNS.secondary}
+                        </span>
                       </div>
                       <div>
-                        {customPingResults.secondary.status === "success" && customPingResults.secondary.latency !== null ? (
-                          <span className="text-green-500 font-semibold font-mono">{customPingResults.secondary.latency}ms</span>
+                        {customPingResults.secondary.status === "success" &&
+                        customPingResults.secondary.latency !== null ? (
+                          <span className="text-green-500 font-semibold font-mono">
+                            {customPingResults.secondary.latency}ms
+                          </span>
                         ) : (
                           <span className="text-red-400 text-xs">{t("pingStatusTimeout")}</span>
                         )}
@@ -786,7 +874,7 @@ export default function DNSPage() {
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <div className="flex flex-col @lg:flex-row gap-2 pt-1">
                 <Button
                   variant="secondary"
                   onClick={handleTestCustomDnsPing}
@@ -808,10 +896,10 @@ export default function DNSPage() {
                 <Button
                   onClick={() =>
                     openConfirmationModal({
-                      id: "custom",
+                      ...customProvider,
                       name: t("customDNS"),
-                      primary: customDNS.primary,
-                      secondary: customDNS.secondary,
+                      primary: customDNS.primary.trim(),
+                      secondary: customDNS.secondary.trim() || "—",
                     })
                   }
                   disabled={!isCustomDNSValid() || loading}

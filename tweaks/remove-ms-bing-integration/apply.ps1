@@ -1,12 +1,5 @@
 # Remove all Bing apps
-Get-AppxPackage *BingNews* | Remove-AppxPackage -ErrorAction SilentlyContinue
-Get-AppxPackage *BingWeather* | Remove-AppxPackage -ErrorAction SilentlyContinue
-Get-AppxPackage *BingFinance* | Remove-AppxPackage -ErrorAction SilentlyContinue
-Get-AppxPackage *BingMaps* | Remove-AppxPackage -ErrorAction SilentlyContinue
-Get-AppxPackage *BingSports* | Remove-AppxPackage -ErrorAction SilentlyContinue
-Get-AppxPackage *BingTravel* | Remove-AppxPackage -ErrorAction SilentlyContinue
-Get-AppxPackage *BingFoodAndDrink* | Remove-AppxPackage -ErrorAction SilentlyContinue
-Get-AppxPackage *BingHealthAndFitness* | Remove-AppxPackage -ErrorAction SilentlyContinue
+Remove-AgbApp "Microsoft.BingNews", "Microsoft.BingWeather", "Microsoft.BingFinance", "Microsoft.BingMaps", "Microsoft.BingSports", "Microsoft.BingTravel", "Microsoft.BingFoodAndDrink", "Microsoft.BingHealthAndFitness"
 
 $searchPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Search"
 if (!(Test-Path $searchPath)) {
@@ -20,5 +13,3 @@ if (!(Test-Path $explorerPath)) {
     New-Item -Path $explorerPath -Force | Out-Null
 }
 Set-ItemProperty -Path $explorerPath -Name "DisableSearchBoxSuggestions" -Type DWord -Value 1
-
-Write-Host "Bing apps removed and Bing search disabled."

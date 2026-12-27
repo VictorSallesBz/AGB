@@ -1,9 +1,9 @@
 {
-  "title": "Optimize Input Lag (Mouse & Keyboard)",
+  "title": "Turn Off Shortcuts That Interrupt Games",
   "name": "optimize-input-lag",
   "risk": "safe",
-  "description": "Reduces HID queue latency, disables StickyKeys/FilterKeys hooks and sets high-precision timer resolution for mouse and keyboard.",
-  "deepDescription": "Modifies HID class driver queue size (DataQueueSize = 16) in mouclass and kbdclass, disables Windows accessibility keyboard hooks (StickyKeys, FilterKeys, ToggleKeys) that inject input delays, and optimizes system timer resolution.",
+  "description": "Turns off accessibility shortcuts that interrupt games, such as the prompt shown after pressing Shift 5 times.",
+  "deepDescription": "Turns off the keyboard shortcuts of StickyKeys, FilterKeys and ToggleKeys.",
   "recommended": true,
   "top": true,
   "category": ["Performance", "Gaming"]

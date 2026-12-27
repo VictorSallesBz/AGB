@@ -1,15 +1,14 @@
-Write-Host "Re-enabling Windows Recall..." -ForegroundColor Cyan
+$disabledByAgb = (Get-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "RecallFeatureDisabled" -ErrorAction SilentlyContinue).RecallFeatureDisabled
 
-# 1. Remove Recall Group Policy
 $path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI"
-if (Test-Path $path) {
-    Remove-ItemProperty -Path $path -Name "AllowRecallEnablement" -ErrorAction SilentlyContinue
-    Remove-ItemProperty -Path $path -Name "DisableAIDataAnalysis" -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path $path -Name "AllowRecallEnablement" -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path $path -Name "DisableAIDataAnalysis" -ErrorAction SilentlyContinue
+
+if ($disabledByAgb -eq 1) {
+    # LimitAccess: uses the files Windows kept instead of a download that can take many minutes
+    DISM.exe /Online /Enable-Feature /FeatureName:Recall /LimitAccess /NoRestart /Quiet
+    if ($LASTEXITCODE -notin 0, 3010) {
+        Write-AgbWarning "Windows did not turn the Recall component back on (code $LASTEXITCODE). Use 'Turn Windows features on or off'."
+    }
+    Remove-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "RecallFeatureDisabled" -ErrorAction SilentlyContinue
 }
-
-# 2. Re-enable optional feature via DISM silently if supported
-try {
-    DISM /Online /Enable-Feature /FeatureName:Recall /NoRestart /Quiet
-} catch {}
-
-Write-Host "Windows Recall re-enabled." -ForegroundColor Green

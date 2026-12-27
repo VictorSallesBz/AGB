@@ -53,18 +53,25 @@ interface TableHeadProps {
   children?: React.ReactNode
   className?: string
   onClick?: () => void
+  sort?: "ascending" | "descending"
 }
 
-function TableHead({ children, className, onClick }: TableHeadProps) {
+function TableHead({ children, className, onClick, sort }: TableHeadProps) {
   return (
     <th
-      onClick={onClick}
+      aria-sort={sort}
       className={cn(
         "h-10 px-4 text-left align-middle font-medium text-agb-text-secondary text-xs uppercase tracking-wider",
         className,
       )}
     >
-      {children}
+      {onClick ? (
+        <button type="button" onClick={onClick} className="cursor-pointer uppercase">
+          {children}
+        </button>
+      ) : (
+        children
+      )}
     </th>
   )
 }

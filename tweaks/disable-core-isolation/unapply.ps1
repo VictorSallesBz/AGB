@@ -1,7 +1,5 @@
+# Without the value Windows decides by itself, which is the default.
 $hvciPath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
-if (-not (Test-Path $hvciPath)) {
-    New-Item -Path $hvciPath -Force -ErrorAction Stop | Out-Null
+if (Test-Path $hvciPath) {
+    Remove-ItemProperty -Path $hvciPath -Name "Enabled" -ErrorAction SilentlyContinue
 }
-
-Set-ItemProperty -Path $hvciPath `
-    -Name "Enabled" -Value 1 -Type DWord -Force -ErrorAction Stop

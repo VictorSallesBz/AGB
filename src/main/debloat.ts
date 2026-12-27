@@ -1,5 +1,11 @@
 import { ipcMain, app } from "electron"
-import { executePowerShell } from "@main/powershell"
+import { executePowerShell, psQuote } from "@main/powershell"
+import {
+  buildUninstallCommand,
+  buildUninstallScript,
+  readUninstallResult,
+  type InstallerKind,
+} from "@main/uninstall"
 import { mainWindow } from "@main/windowState"
 import log from "electron-log"
 import fs from "fs"
@@ -17,14 +23,21 @@ interface InstalledApp {
   version: string
   installDate: string
   icon?: string
-  uninstallString: string
-  quietUninstallString: string
   isStoreApp: boolean
-  packageName: string
   size?: number
 }
 
+/** What is needed to uninstall an app. Stays in the main process: the UI only sends back ids. */
+interface UninstallSource {
+  name: string
+  uninstallString: string
+  quietUninstallString: string
+  registryPath: string
+  packageName: string
+}
+
 let cache: InstalledApp[] | null = null
+let sources = new Map<string, UninstallSource>()
 
 const getInstalledAppsScript = `
 $startMenuDirs = @(
@@ -73,7 +86,7 @@ foreach ($path in $paths) {
       $_.DisplayName -notmatch '^(Update for|Security Update|Security Intelligence Update|Hotfix|KB\\d+|Cumulative Update|Definition Update|Update for Microsoft)'
     } |
     ForEach-Object {
-      $id = ($_.DisplayName -replace '[^a-zA-Z0-9]', '-').ToLower()
+      $id = ('app-' + $_.DisplayName).ToLower()
       $size = 0
       if ($_.EstimatedSize) {
         $size = [int64]$_.EstimatedSize * 1024
@@ -128,13 +141,21 @@ foreach ($path in $paths) {
         displayIcon = $icon
         publisher = if ($_.Publisher) { $_.Publisher } else { '' }
         installLocation = if ($_.InstallLocation) { $_.InstallLocation } else { '' }
-        uninstallString = if ($_.UninstallString) { $_.UninstallString -replace '"', '' } else { '' }
-        quietUninstallString = if ($_.QuietUninstallString) { $_.QuietUninstallString -replace '"', '' } else { '' }
+        uninstallString = if ($_.UninstallString) { [string]$_.UninstallString } else { '' }
+        quietUninstallString = if ($_.QuietUninstallString) { [string]$_.QuietUninstallString } else { '' }
+        registryPath = $_.PSPath
         isStoreApp = $false
         packageName = ''
         size = $size
       }
     }
+}
+
+# Translated names, as shown in the Start menu
+$startNames = @{}
+foreach ($entry in @(Get-StartApps -ErrorAction SilentlyContinue)) {
+  $family = ($entry.AppID -split '!')[0]
+  if ($entry.AppID -match '!' -and -not $startNames.ContainsKey($family)) { $startNames[$family] = $entry.Name }
 }
 
 Get-AppxPackage |
@@ -154,9 +175,14 @@ Get-AppxPackage |
       }
 
       $icon = ""
+      $label = $startNames[$_.PackageFamilyName]
+      $maker = if ($_.Publisher -match 'O=([^,]+)') { $matches[1].Trim() } elseif ($_.Publisher -match 'CN=([^,]+)') { $matches[1].Trim() } else { $_.Publisher }
       if ($loc -and (Test-Path "$loc\\AppxManifest.xml")) {
         try {
-          [xml]$xml = Get-Content "$loc\\AppxManifest.xml"
+          [xml]$xml = Get-Content "$loc\\AppxManifest.xml" -Encoding UTF8
+          $properties = $xml.Package.Properties
+          if (-not $label -and $properties.DisplayName -notlike 'ms-resource:*') { $label = $properties.DisplayName }
+          if ($properties.PublisherDisplayName -notlike 'ms-resource:*') { $maker = $properties.PublisherDisplayName }
           $logoRel = $xml.Package.Applications.Application.VisualElements.Square44x44Logo
           if (-not $logoRel) { $logoRel = $xml.Package.Applications.Application.VisualElements.Square150x150Logo }
           if (-not $logoRel) { $logoRel = $xml.Package.Properties.Logo }
@@ -177,14 +203,15 @@ Get-AppxPackage |
 
       $apps[$id] = @{
         id = $id
-        name = $_.Name
+        name = [string]($label, $_.Name | Where-Object { $_ } | Select-Object -First 1)
         version = $_.Version.ToString()
         installDate = ''
         displayIcon = $icon
-        publisher = if ($_.Publisher -match 'O=([^,]+)') { $matches[1].Trim() } elseif ($_.Publisher -match 'CN=([^,]+)') { $matches[1].Trim() } else { $_.Publisher }
+        publisher = [string]$maker
         installLocation = $loc
         uninstallString = ''
         quietUninstallString = ''
+        registryPath = ''
         isStoreApp = $true
         packageName = $_.PackageFullName
         size = $size
@@ -205,7 +232,10 @@ return "[$($jsonParts -join ',')]"
 const iconCacheDir = path.join(app.getPath("userData"), "icon-cache")
 
 function getIconCacheKey(filePath: string): string {
-  return crypto.createHash("md5").update("v3:" + filePath.toLowerCase()).digest("hex")
+  return crypto
+    .createHash("md5")
+    .update("v3:" + filePath.toLowerCase())
+    .digest("hex")
 }
 
 async function getCachedIcon(filePath: string): Promise<string | null> {
@@ -222,7 +252,9 @@ async function setCachedIcon(filePath: string, dataUrl: string): Promise<void> {
     await fs.promises.mkdir(iconCacheDir, { recursive: true })
     const cachePath = path.join(iconCacheDir, `${getIconCacheKey(filePath)}.icon`)
     await fs.promises.writeFile(cachePath, dataUrl, "utf-8")
-  } catch {}
+  } catch {
+    // Only a cache: the icon is read again next time.
+  }
 }
 
 export async function resolveIcon(rawDisplayIcon: string): Promise<string | undefined> {
@@ -269,7 +301,7 @@ async function getInstalledApps(): Promise<InstalledApp[]> {
   if (cache) return cache
 
   try {
-    const result = await executePowerShell(null, {
+    const result = await executePowerShell({
       script: getInstalledAppsScript,
       name: "Get-InstalledApps",
     })
@@ -291,18 +323,27 @@ async function getInstalledApps(): Promise<InstalledApp[]> {
           id: raw.id,
           name: raw.name,
           publisher: raw.publisher || "",
-          version: raw.version || "Unknown",
-          installDate: raw.installDate || "Unknown",
+          version: raw.version || "",
+          installDate: raw.installDate || "",
           icon: iconDataUrl,
-          uninstallString: raw.uninstallString || "",
-          quietUninstallString: raw.quietUninstallString || "",
           isStoreApp: raw.isStoreApp || false,
-          packageName: raw.packageName || "",
           size: typeof raw.size === "number" ? raw.size : Number(raw.size) || 0,
         } as InstalledApp
       }),
     )
 
+    sources = new Map(
+      rawList.map((raw) => [
+        raw.id,
+        {
+          name: raw.name,
+          uninstallString: raw.uninstallString || "",
+          quietUninstallString: raw.quietUninstallString || "",
+          registryPath: raw.registryPath || "",
+          packageName: raw.packageName || "",
+        },
+      ]),
+    )
     cache = apps
     return apps
   } catch (error) {
@@ -311,92 +352,98 @@ async function getInstalledApps(): Promise<InstalledApp[]> {
   }
 }
 
+/** NSIS stubs carry this signature near the beginning of the file. */
+function detectInstallerKind(file: string): InstallerKind {
+  let handle: number | null = null
+  try {
+    handle = fs.openSync(file, "r")
+    const buffer = Buffer.alloc(2 * 1024 * 1024)
+    const size = fs.readSync(handle, buffer, 0, buffer.length, 0)
+    const head = buffer.subarray(0, size)
+    return head.includes("NullsoftInst") || head.includes("Nullsoft.NSIS") ? "nsis" : "unknown"
+  } catch {
+    return "unknown"
+  } finally {
+    if (handle !== null) fs.closeSync(handle)
+  }
+}
+
+type UninstallOutcome = {
+  id: string
+  name: string
+  success: boolean
+  needsRestart?: boolean
+  /** The uninstaller has its own window and the app was still installed when we stopped waiting. */
+  unfinished?: boolean
+  error?: string
+}
+
+async function uninstallOne(id: string, source: UninstallSource): Promise<UninstallOutcome> {
+  const { name, packageName } = source
+  if (packageName) {
+    const result = await executePowerShell({
+      script: `Remove-AppxPackage -Package ${psQuote(packageName)} -ErrorAction Stop`,
+      name: `Uninstall-${name}`,
+      strict: true,
+    })
+    return { id, name, success: result.success, error: result.error }
+  }
+
+  const command = buildUninstallCommand(
+    source.uninstallString,
+    source.quietUninstallString,
+    detectInstallerKind,
+  )
+  if (!command) return { id, name, success: false, error: "No usable uninstall command" }
+
+  const result = await executePowerShell({
+    script: buildUninstallScript(command, source.registryPath),
+    name: `Uninstall-${name}`,
+    strict: true,
+  })
+  if (!result.success) return { id, name, success: false, error: result.error }
+
+  const { status, exitCode } = readUninstallResult(result.output ?? "")
+  if (status === "not-removed" && !command.silent) {
+    return { id, name, success: false, unfinished: true }
+  }
+  if (status === "not-removed") {
+    return { id, name, success: false, error: `Still installed (exit code ${exitCode ?? "?"})` }
+  }
+  return { id, name, success: true, needsRestart: status === "restart" }
+}
+
 async function uninstallApps(
   _event: Electron.IpcMainInvokeEvent,
-  apps: Array<{
-    name: string
-    uninstallString: string
-    quietUninstallString: string
-    isStoreApp: boolean
-    packageName: string
-  }>,
-): Promise<{
-  success: boolean
-  results: Array<{ name: string; success: boolean; error?: string }>
-}> {
-  const results: Array<{ name: string; success: boolean; error?: string }> = []
+  ids: unknown,
+): Promise<{ success: boolean; results: UninstallOutcome[] }> {
+  const results: UninstallOutcome[] = []
+  if (!Array.isArray(ids)) return { success: false, results }
 
-  for (const { name, uninstallString, quietUninstallString, isStoreApp, packageName } of apps) {
-    if (!mainWindow) {
-      results.push({ name, success: false, error: "Main window not available" })
+  for (const id of ids) {
+    const source = sources.get(id)
+    if (!source) {
+      results.push({
+        id,
+        name: String(id),
+        success: false,
+        error: "App not found. Refresh the list.",
+      })
       continue
     }
-
-    mainWindow.webContents.send("uninstall-progress", name)
-
-    try {
-      if (isStoreApp) {
-        const script = `Remove-AppxPackage "${packageName}"`
-        const result = await executePowerShell(null, { script, name: `Uninstall-${name}` })
-        const success = result.success
-        console.log(`Uninstall Store app ${name}: ${success ? "success" : "failed"}`)
-        results.push({ name, success, error: success ? undefined : result.error })
-        continue
-      }
-
-      const raw = quietUninstallString || uninstallString
-      if (!raw) {
-        results.push({ name, success: false, error: "No uninstall string available" })
-        continue
-      }
-
-      const msiMatch = raw.match(/MsiExec\.exe\s+(.+)/i)
-
-      if (!msiMatch) {
-        const exeMatch = raw.match(/^(.+?\.exe)(.*)/i)
-        if (!exeMatch) {
-          results.push({ name, success: false, error: "Could not parse uninstall string" })
-          continue
-        }
-        const exePath = exeMatch[1].trim()
-        const exeArgs = exeMatch[2].trim()
-        const script = `$p = Start-Process '${exePath.replace(/'/g, "''")}' -ArgumentList '${exeArgs || "/S"}' -PassThru; $p.WaitForExit(); Start-Sleep -Seconds 2; $p.ExitCode`
-
-        const result = await executePowerShell(null, { script, name: `Uninstall-${name}` })
-        const exitCode = parseInt(result.output?.trim() ?? "1", 10)
-        const success = result.success && (exitCode === 0 || exitCode === 3010)
-        console.log(`Uninstall ${name}: exit ${exitCode}`)
-        results.push({ name, success, error: success ? undefined : `Exit code ${exitCode}` })
-        continue
-      }
-
-      const script = `$p = Start-Process msiexec.exe -ArgumentList '${msiMatch[1].trim()} /quiet /norestart' -PassThru; $p.WaitForExit(); $p.ExitCode`
-
-      const result = await executePowerShell(null, {
-        script,
-        name: `Uninstall-${name}`,
-      })
-
-      const exitCode = parseInt(result.output?.trim() ?? "1", 10)
-      const success = result.success && (exitCode === 0 || exitCode === 3010)
-
-      console.log(`Uninstall ${name}: exit ${exitCode}`)
-      results.push({ name, success, error: success ? undefined : `Exit code ${exitCode}` })
-    } catch (err) {
-      console.error(`Uninstall ${name} failed:`, err)
-      results.push({ name, success: false, error: String(err) })
-    }
+    mainWindow?.webContents.send("uninstall-progress", source.name)
+    const outcome = await uninstallOne(id, source).catch((error) => ({
+      id,
+      name: source.name,
+      success: false,
+      error: String(error?.message ?? error),
+    }))
+    console.log(`Uninstall ${source.name}:`, outcome)
+    results.push(outcome)
   }
 
-  if (mainWindow) {
-    mainWindow.webContents.send("uninstall-complete")
-  }
-
-  if (results.some((r) => r.success)) {
-    cache = null
-  }
-
-  return { success: results.some((r) => r.success), results }
+  if (results.some((r) => r.success)) cache = null
+  return { success: results.length > 0 && results.every((r) => r.success), results }
 }
 
 async function reloadApps(): Promise<InstalledApp[]> {
@@ -408,10 +455,4 @@ export const setupDebloatHandlers = (): void => {
   ipcMain.handle("get-installed-apps", getInstalledApps)
   ipcMain.handle("reload-installed-apps", reloadApps)
   ipcMain.handle("uninstall-apps", uninstallApps)
-}
-
-export const cleanupDebloatHandlers = (): void => {
-  ipcMain.removeHandler("get-installed-apps")
-  ipcMain.removeHandler("reload-installed-apps")
-  ipcMain.removeHandler("uninstall-apps")
 }

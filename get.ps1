@@ -82,6 +82,19 @@ catch {
     }
 }
 
+# The installer runs as administrator, so it must be the exact file published in the release
+if ($asset.digest -notmatch '^sha256:([0-9a-f]{64})$') {
+    Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
+    Write-Host "[X] GitHub did not provide a checksum for this file. Download it from https://github.com/$repo/releases" -ForegroundColor Red
+    exit 1
+}
+if ((Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash -ne $matches[1]) {
+    Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
+    Write-Host "[X] The downloaded file does not match the published one and was deleted. Try again." -ForegroundColor Red
+    exit 1
+}
+Write-Host "[✓] Checksum verified" -ForegroundColor Green
+
 # Launch installer as admin and delete installer immediately after
 Write-Host "[🚀] Launching installer..." -ForegroundColor Magenta
 try {

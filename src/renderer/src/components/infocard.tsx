@@ -49,7 +49,7 @@ const InfoCard = ({
         {items.map((item, index) => (
           <div key={index}>
             <p className="text-agb-text-secondary text-xs mb-1">{item.label}</p>
-            <p className="text-agb-text font-medium">{item.value}</p>
+            <div className="text-agb-text font-medium break-words">{item.value}</div>
           </div>
         ))}
       </div>

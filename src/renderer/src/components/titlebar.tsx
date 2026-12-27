@@ -11,10 +11,11 @@ interface TitleBarProps {
 
 function TitleBar({
   onToggleSidebar,
-  sidebarCollapsed: _sidebarCollapsed,
+  sidebarCollapsed,
   adminStatus,
 }: TitleBarProps): React.ReactElement {
   const { language } = useLanguageStore()
+  const isPt = language === "pt"
 
   const handleAdminClick = () => {
     if (adminStatus === false) {
@@ -31,6 +32,8 @@ function TitleBar({
         <div className="flex items-center gap-3 h-full pr-4">
           <button
             onClick={onToggleSidebar}
+            aria-label={isPt ? "Recolher ou expandir o menu" : "Collapse or expand the menu"}
+            aria-expanded={!sidebarCollapsed}
             className="h-7 w-7 inline-flex items-center justify-center text-agb-text-secondary hover:bg-agb-accent transition-colors rounded"
             style={{ WebkitAppRegion: "no-drag" } as any}
           >
@@ -41,7 +44,9 @@ function TitleBar({
             alt="AGB"
             className="h-6.5 w-6.5 object-contain rounded drop-shadow-[0_0_8px_rgba(99,102,241,0.35)]"
           />
-          <span className="text-agb-text text-sm font-semibold tracking-wide">Advanced Gaming Booster</span>
+          <span className="text-agb-text text-sm font-semibold tracking-wide">
+            Advanced Gaming Booster
+          </span>
         </div>
         <div />
 
@@ -50,9 +55,7 @@ function TitleBar({
             <div
               className="h-12.5 w-12 inline-flex items-center justify-center text-agb-text-secondary hover:bg-agb-accent transition-colors cursor-default"
               title={
-                language === "pt"
-                  ? "Executando como Administrador"
-                  : "Running as Administrator"
+                language === "pt" ? "Executando como Administrador" : "Running as Administrator"
               }
             >
               <Shield className="w-5 h-5 text-agb-primary" />
@@ -72,29 +75,28 @@ function TitleBar({
           ) : (
             <div
               className="h-12.5 w-12 inline-flex items-center justify-center text-agb-text-secondary/50 cursor-default"
-              title={
-                language === "pt"
-                  ? "Verificando permissões..."
-                  : "Checking permissions..."
-              }
+              title={language === "pt" ? "Verificando permissões..." : "Checking permissions..."}
             >
               <Shield className="w-5 h-5" />
             </div>
           )}
           <button
             onClick={minimize}
+            aria-label={isPt ? "Minimizar" : "Minimize"}
             className="h-12.5 w-12 inline-flex items-center justify-center text-agb-text-secondary hover:bg-agb-accent transition-colors"
           >
             <Minus size={16} />
           </button>
           <button
             onClick={toggleMaximize}
+            aria-label={isPt ? "Maximizar ou restaurar" : "Maximize or restore"}
             className="h-12.5 w-12 inline-flex items-center justify-center text-agb-text-secondary hover:bg-agb-accent transition-colors"
           >
             <Square size={14} />
           </button>
           <button
             onClick={close}
+            aria-label={isPt ? "Fechar" : "Close"}
             className="h-12.5 w-12 inline-flex items-center justify-center text-agb-text-secondary hover:bg-red-600 hover:text-white transition-colors"
           >
             <X size={16} />

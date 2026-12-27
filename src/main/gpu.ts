@@ -18,31 +18,35 @@ export interface GPUInfo {
   hasIntegratedGPU: boolean
 }
 
-function isIntegratedController(model: string): boolean {
-  const m = model.toLowerCase()
-  return (
-    m.includes("integrated") ||
-    (m.includes("intel") &&
-      (m.includes("hd") || m.includes("uhd") || m.includes("iris"))) ||
-    (m.includes("amd") && m.includes("radeon") && m.includes("graphics")) ||
-    (m.includes("amd") && m.includes("vega") && !m.includes("rx")) ||
-    m.includes("intel graphics")
-  )
-}
+const NVIDIA = /nvidia|geforce|quadro/i
+const AMD = /\b(amd|ati|radeon|firepro)\b/i
+const INTEL = /\bintel\b/i
 
-function isDedicatedController(model: string): boolean {
-  const m = model.toLowerCase()
-  return (
-    !isIntegratedController(m) &&
-    (m.includes("nvidia") ||
-      (m.includes("amd") &&
-        (m.includes("radeon") ||
-          m.includes("rx") ||
-          m.includes("vega") ||
-          m.includes("firepro") ||
-          m.includes("instinct"))) ||
-      (m.includes("intel") && m.includes("arc")))
-  )
+export type GpuKind = "dedicated" | "integrated" | "other"
+
+/**
+ * Names vary with the driver version: "AMD Radeon(TM) RX 480 Graphics" is a card, while
+ * "AMD Radeon(TM) Graphics" and "Radeon 780M" are part of the processor. The model number decides.
+ */
+export function classifyGpu(model: string): GpuKind {
+  const name = model
+    .replace(/\((tm|r|c)\)|[™®©]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (NVIDIA.test(name)) return "dedicated"
+  if (INTEL.test(name)) {
+    // Arc cards: A380, A770, B580, Pro A60. "Arc Graphics" and "Arc 140V" are integrated.
+    return /\barc\b.*\b[ab]\d{2,3}m?\b/i.test(name) ? "dedicated" : "integrated"
+  }
+  if (AMD.test(name)) {
+    // RX Vega 56/64 are cards; "RX Vega 10 Graphics" and "Vega 8" belong to Ryzen processors.
+    if (/\brx vega$/i.test(name)) return "dedicated"
+    const vega = name.match(/\bvega (\d+)/i)
+    if (vega) return Number(vega[1]) >= 56 ? "dedicated" : "integrated"
+    if (/\b(rx|pro|vii|firepro|instinct|hd|r[579])\b.*\d|\bvii\b/i.test(name)) return "dedicated"
+    return "integrated"
+  }
+  return "other"
 }
 
 export async function detectGPU(): Promise<GPUInfo> {
@@ -66,12 +70,12 @@ export async function detectGPU(): Promise<GPUInfo> {
       return defaults
     }
 
-    const integratedControllers = graphicsData.controllers.filter((c: any) =>
-      isIntegratedController(c.model || ""),
+    const integratedControllers = graphicsData.controllers.filter(
+      (c) => classifyGpu(c.model || "") === "integrated",
     )
 
-    const dedicatedControllers = graphicsData.controllers.filter((c: any) =>
-      isDedicatedController(c.model || ""),
+    const dedicatedControllers = graphicsData.controllers.filter(
+      (c) => classifyGpu(c.model || "") === "dedicated",
     )
 
     const dedicatedGPU = dedicatedControllers.sort(
@@ -91,22 +95,12 @@ export async function detectGPU(): Promise<GPUInfo> {
 
     if (dedicatedGPU) {
       result.model = dedicatedGPU.model || "Unknown GPU"
-      result.vram = dedicatedGPU.vram
-        ? `${Math.round(dedicatedGPU.vram / 1024)} GB`
-        : "Unknown"
+      result.vram = dedicatedGPU.vram ? `${Math.round(dedicatedGPU.vram / 1024)} GB` : "N/A"
       result.hasGPU = true
-      const dedicatedLower = dedicatedGPU.model.toLowerCase()
-      result.isNvidia = dedicatedLower.includes("nvidia")
-      result.isAmd =
-        dedicatedLower.includes("amd") ||
-        dedicatedLower.includes("radeon") ||
-        dedicatedLower.includes("ati")
+      result.isNvidia = NVIDIA.test(dedicatedGPU.model)
+      result.isAmd = !result.isNvidia && AMD.test(dedicatedGPU.model)
     } else if (integratedGPU) {
-      const integratedLower = integratedGPU.model.toLowerCase()
-      result.isAmd =
-        integratedLower.includes("amd") ||
-        integratedLower.includes("radeon") ||
-        integratedLower.includes("ati")
+      result.isAmd = AMD.test(integratedGPU.model)
     }
 
     gpuCache.set("gpu", result)

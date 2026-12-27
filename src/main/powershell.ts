@@ -1,329 +1,118 @@
 import { promises as fsp } from "fs"
 import path from "path"
-import util from "util"
-import { exec, spawn } from "child_process"
-import { app, ipcMain } from "electron"
-import { mainWindow } from "@main/windowState"
-import fs from "fs"
+import { randomUUID } from "crypto"
+import { execFile } from "child_process"
+import { app } from "electron"
 import log from "electron-log"
-const execPromise = util.promisify(exec)
 
 console.log = log.log
 console.error = log.error
 console.warn = log.warn
 
-function isSafeId(id: string): boolean {
-  return /^[a-zA-Z0-9._-]+$/.test(id)
+const ERROR_MARKER = "__AGB_ERRORS__"
+const MAX_BUFFER = 64 * 1024 * 1024
+
+export interface PowerShellResult {
+  success: boolean
+  output?: string
+  error?: string
 }
 
-function ensureDirectoryExists(dirPath: string): void {
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true })
+export interface PowerShellOptions {
+  script: string
+  name?: string
+  /**
+   * PowerShell exits with code 0 even when cmdlets fail, unless the error is terminating.
+   * In strict mode any unsuppressed cmdlet error makes the call fail.
+   */
+  strict?: boolean
+}
+
+/** Names can come from installed apps ("Foo: Bar/Baz"), so never use them as-is in a path. */
+export function sanitizeScriptName(name: string): string {
+  const safe = name.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^[._]+/, "")
+  return safe.slice(0, 60) || "script"
+}
+
+/** Quotes a value as a PowerShell single-quoted literal (typographic quotes also delimit). */
+export function psQuote(value: string): string {
+  return `'${value.replace(/['\u2018\u2019\u201a\u201b]/g, "$&$&")}'`
+}
+
+function buildCommand(scriptPath: string, strict: boolean): string {
+  const file = psQuote(scriptPath)
+  const setup =
+    "[Console]::InputEncoding = [System.Text.Encoding]::UTF8; " +
+    "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+    "$OutputEncoding = [System.Text.Encoding]::UTF8; "
+  if (!strict) return `${setup}& ${file}`
+  return (
+    setup +
+    "$agbErrors = New-Object System.Collections.ArrayList; " +
+    `try { & ${file} 2>&1 | ForEach-Object { ` +
+    "if ($_ -is [System.Management.Automation.ErrorRecord]) { " +
+    "if ($_.FullyQualifiedErrorId -notlike 'NativeCommandError*') { [void]$agbErrors.Add([string]$_.Exception.Message) } " +
+    "} else { $_ } } } catch { [void]$agbErrors.Add([string]$_.Exception.Message) }; " +
+    `if ($agbErrors.Count -gt 0) { Write-Output ('${ERROR_MARKER}' + (ConvertTo-Json -InputObject @($agbErrors) -Compress)); exit 1 }`
+  )
+}
+
+function runFile(
+  command: string,
+): Promise<{ stdout: string; stderr: string; error: Error | null }> {
+  return new Promise((resolve) => {
+    execFile(
+      "powershell.exe",
+      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command],
+      { windowsHide: true, maxBuffer: MAX_BUFFER, encoding: "utf8" },
+      (error, stdout, stderr) => resolve({ stdout: stdout ?? "", stderr: stderr ?? "", error }),
+    )
+  })
+}
+
+function extractStrictErrors(stdout: string): { output: string; errors: string[] } {
+  const index = stdout.lastIndexOf(ERROR_MARKER)
+  if (index === -1) return { output: stdout, errors: [] }
+  const output = stdout.slice(0, index)
+  try {
+    const parsed = JSON.parse(stdout.slice(index + ERROR_MARKER.length).trim())
+    return { output, errors: Array.isArray(parsed) ? parsed.map(String) : [String(parsed)] }
+  } catch {
+    return { output, errors: ["PowerShell reported errors that could not be read"] }
   }
 }
 
-export async function executePowerShell(
-  _event: any,
-  props: { script: string; name?: string },
-): Promise<{ success: boolean; output?: string; error?: string }> {
-  const { script, name = "script" } = props
+export async function executePowerShell({
+  script,
+  name = "script",
+  strict = false,
+}: PowerShellOptions): Promise<PowerShellResult> {
   const tempDir = path.join(app.getPath("userData"), "scripts")
-  ensureDirectoryExists(tempDir)
-  const tempFile = path.join(tempDir, `${name}-${Date.now()}.ps1`)
+  const tempFile = path.join(tempDir, `${sanitizeScriptName(name)}-${randomUUID()}.ps1`)
 
   try {
+    await fsp.mkdir(tempDir, { recursive: true })
     await fsp.writeFile(tempFile, "\ufeff" + script, "utf8")
 
-    const psCommand = `[Console]::InputEncoding = [System.Text.Encoding]::UTF8; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8; & '${tempFile.replace(/'/g, "''")}'`
-    const { stdout, stderr } = await execPromise(
-      `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "${psCommand}"`,
-    )
+    const { stdout, stderr, error } = await runFile(buildCommand(tempFile, strict))
+    const { output, errors } = extractStrictErrors(stdout)
 
-    if (stderr) {
-      console.warn(`PowerShell stderr [${name}]:`, stderr)
+    if (stderr) console.warn(`PowerShell stderr [${name}]:`, stderr)
+    console.log(`PowerShell stdout [${name}]:`, output)
+
+    if (errors.length > 0) {
+      console.error(`PowerShell errors [${name}]:`, errors)
+      return { success: false, output, error: errors.join("; ") }
     }
-
-    console.log(`PowerShell stdout [${name}]:`, stdout)
-
-    return { success: true, output: stdout }
+    if (error) {
+      console.error(`PowerShell execution error [${name}]:`, error)
+      return { success: false, output, error: stderr.trim() || error.message }
+    }
+    return { success: true, output }
   } catch (error: any) {
     console.error(`PowerShell execution error [${name}]:`, error)
-    return { success: false, error: error.message }
+    return { success: false, error: error?.message || String(error) }
   } finally {
     await fsp.unlink(tempFile).catch(() => {})
   }
-}
-
-function sendToRenderer(channel: string, ...args: any[]) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send(channel, ...args)
-  }
-}
-
-function sendOutput(appId: string, text: string) {
-  const lines = text.split(/\r?\n/)
-  for (const line of lines) {
-    if (line.trim()) {
-      sendToRenderer("install-output", { appId, line })
-    }
-  }
-}
-
-export function executePowerShellStreaming(
-  _,
-  { script, name = "script", appId }: { script: string; name: string; appId: string }
-): Promise<{ success: boolean; output?: string; error?: string }> {
-  return new Promise(async (resolve) => {
-    const tempDir = path.join(app.getPath("userData"), "scripts")
-    ensureDirectoryExists(tempDir)
-    const tempFile = path.join(tempDir, `${name}-${Date.now()}.ps1`)
-
-    await fsp.writeFile(tempFile, "\ufeff" + script, "utf8")
-
-    let fullOutput = ""
-
-    const psCommand = `[Console]::InputEncoding = [System.Text.Encoding]::UTF8; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8; & '${tempFile.replace(/'/g, "''")}'`
-    const child = spawn("powershell.exe", [
-      "-NoProfile",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-Command",
-      psCommand,
-    ])
-
-    child.stdout?.on("data", (data: Buffer) => {
-      const text = data.toString()
-      fullOutput += text
-      sendOutput(appId, text)
-    })
-
-    child.stderr?.on("data", (data: Buffer) => {
-      const text = data.toString()
-      fullOutput += text
-      sendOutput(appId, text)
-    })
-
-    child.on("close", async (code) => {
-      await fsp.unlink(tempFile).catch(console.error)
-
-      if (code === 0) {
-        console.log(`PowerShell stdout [${name}]:`, fullOutput)
-        resolve({ success: true, output: fullOutput })
-      } else {
-        console.error(`PowerShell execution error [${name}]: Exit code ${code}`)
-        resolve({ success: false, error: `Process exited with code ${code}`, output: fullOutput })
-      }
-    })
-
-    child.on("error", async (error) => {
-      await fsp.unlink(tempFile).catch(console.error)
-      console.error(`PowerShell spawn error [${name}]:`, error)
-      resolve({ success: false, error: error.message })
-    })
-  })
-}
-
-async function runPowerShellInWindow(
-  _event: any,
-  { script, name = "script", noExit = true }: { script: string; name?: string; noExit?: boolean },
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    const tempDir = path.join(app.getPath("userData"), "scripts")
-    ensureDirectoryExists(tempDir)
-
-    const tempFile = path.join(tempDir, `${name}-${Date.now()}.ps1`)
-    await fsp.writeFile(tempFile, "\ufeff" + script, "utf8")
-    const noExitFlag = noExit ? "-NoExit" : ""
-    const command = `start powershell.exe ${noExitFlag} -ExecutionPolicy Bypass -File "${tempFile}"`
-
-    exec(command, (error) => {
-      if (error) {
-        console.error(`Error launching PowerShell window [${name}]:`, error)
-      }
-    })
-
-    return { success: true }
-  } catch (error: any) {
-    console.error(`Error in runPowerShellInWindow [${name}]:`, error)
-    return { success: false, error: error.message }
-  }
-}
-
-export async function checkChocolatey(): Promise<{ success: boolean; installed: boolean }> {
-  try {
-    const chocoPath = path.join("C:\\ProgramData\\chocolatey\\bin\\choco.exe")
-    const installed = fs.existsSync(chocoPath)
-    if (installed) {
-      console.log("Chocolatey is installed:", chocoPath)
-    } else {
-      console.log("Chocolatey is not installed")
-    }
-    return { success: true, installed }
-  } catch (error) {
-    console.error("Error checking Chocolatey installation:", error)
-    return { success: false, installed: false }
-  }
-}
-
-export const setupPowerShellHandlers = (): void => {
-  ipcMain.handle("run-powershell-window", runPowerShellInWindow)
-  ipcMain.handle("run-powershell", executePowerShell)
-  ipcMain.handle("check-chocolatey", async () => checkChocolatey())
-  ipcMain.handle("install-chocolatey", async (event) => {
-    try {
-      const result = await executePowerShell(event, {
-        script: "winget install --id chocolatey.chocolatey --source winget",
-        name: "install-chocolatey",
-      })
-      if (result.success) {
-        return { installed: true, version: (result as any).output.trim() }
-      } else {
-        return { installed: false }
-      }
-    } catch (error) {
-      console.error("Error installing Chocolatey:", error)
-      return { installed: false }
-    }
-  })
-  ipcMain.handle("handle-apps", async (event, { action, apps, source }) => {
-    switch (action) {
-      case "install":
-        for (const appId of apps) {
-          if (!isSafeId(appId)) {
-            console.error(`Rejected unsafe app ID: ${appId}`)
-            sendToRenderer("install-app-error", { appId })
-            continue
-          }
-          let command
-          if (source === "Chocolatey") {
-            command = `choco install ${appId} -y`
-          } else {
-            command = `winget install ${appId} --silent --accept-package-agreements --accept-source-agreements`
-          }
-
-          sendToRenderer("install-start", { appId })
-          const result = await executePowerShellStreaming(event, {
-            script: command,
-            name: `Install-${appId}`,
-            appId,
-          })
-          const isChocoFailure =
-            source === "Chocolatey" &&
-            !result.success &&
-            result.output &&
-            !result.output.includes("already installed")
-
-          if (result.success || (result.output && result.output.includes("already installed"))) {
-            console.log(`Successfully installed ${appId}`)
-            sendToRenderer("install-app-complete", { appId })
-          } else if (isChocoFailure) {
-            console.log(`Initial install failed for ${appId}, retrying with --pre flag`)
-            sendToRenderer("install-output", { appId, line: "\nRetrying with --pre flag...\n" })
-            const retryCommand = `choco install ${appId} -y --pre`
-            const retryResult = await executePowerShellStreaming(event, {
-              script: retryCommand,
-              name: `Install-${appId}-pre`,
-              appId,
-            })
-
-            if (
-              retryResult.success ||
-              (retryResult.output && retryResult.output.includes("already installed"))
-            ) {
-              console.log(`Successfully installed ${appId} with --pre flag`)
-              sendToRenderer("install-app-complete", { appId })
-            } else {
-              console.error(`Failed to install ${appId} even with --pre flag:`, retryResult.error)
-              sendToRenderer("install-app-error", { appId })
-            }
-          } else {
-            console.error(`Failed to install ${appId}:`, result.error)
-            sendToRenderer("install-app-error", { appId })
-          }
-        }
-        sendToRenderer("install-complete")
-        break
-
-      case "uninstall":
-        for (const appId of apps) {
-          if (!isSafeId(appId)) {
-            console.error(`Rejected unsafe app ID: ${appId}`)
-            sendToRenderer("install-app-error", { appId })
-            continue
-          }
-          let command
-          if (source === "Chocolatey") {
-            command = `choco uninstall ${appId} -y`
-          } else {
-            command = `winget uninstall ${appId} --silent`
-          }
-
-          sendToRenderer("install-start", { appId })
-          const result = await executePowerShellStreaming(event, {
-            script: command,
-            name: `Uninstall-${appId}`,
-            appId,
-          })
-
-          if (result.success) {
-            console.log(`Successfully uninstalled ${appId}`)
-            sendToRenderer("install-app-complete", { appId })
-          } else {
-            console.error(`Failed to uninstall ${appId}:`, result.error)
-            sendToRenderer("install-app-error", { appId })
-          }
-        }
-        sendToRenderer("install-complete")
-        break
-
-      case "check-installed":
-        try {
-          const result = await executePowerShell(event, {
-            script: "winget list",
-            name: "check-installed",
-          })
-
-          if (!result.success) {
-            throw new Error(result.error)
-          }
-
-          const escapeRegExp = (string) => {
-            return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-          }
-
-          const installedAppIds = apps.filter((appId) => {
-            const regex = new RegExp(`\\b${escapeRegExp(appId)}\\b`, "i")
-            return regex.test((result as any).output)
-          })
-
-          if (mainWindow) {
-            mainWindow.webContents.send("installed-apps-checked", {
-              success: true,
-              installed: installedAppIds,
-            })
-          }
-        } catch (error) {
-          console.error("Failed to check installed apps:", error)
-          if (mainWindow) {
-            mainWindow.webContents.send("installed-apps-checked", {
-              success: false,
-              error: (error as any).message,
-            })
-          }
-        }
-        break
-
-      default:
-        console.error(`Unknown action: ${action}`)
-    }
-  })
-  console.log("[AGB main/powershell.ts]: PowerShell handlers setup complete")
-}
-
-export const cleanupPowerShellHandlers = (): void => {
-  ipcMain.removeHandler("run-powershell-window")
-  ipcMain.removeHandler("run-powershell")
-  ipcMain.removeHandler("check-chocolatey")
-  ipcMain.removeHandler("install-chocolatey")
-  ipcMain.removeHandler("handle-apps")
 }

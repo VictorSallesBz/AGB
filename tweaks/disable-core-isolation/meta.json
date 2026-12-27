@@ -2,10 +2,13 @@
   "title": "Disable Core Isolation",
   "name": "disable-core-isolation",
   "risk": "caution",
-  "category": ["Performance", "Gaming"],
+  "category": [
+    "Performance",
+    "Gaming"
+  ],
   "restart": true,
-  "warning": "FACEIT Anti-Cheat, GamersClub, and Valorant (Vanguard) often require Core Isolation (HVCI) enabled.",
-  "modal": "**Anti-Cheat Warning:** Platforms like **FACEIT**, **GamersClub**, and **Valorant (Vanguard)** frequently require Memory Integrity (HVCI) to be enabled. If you play on those platforms, keep Core Isolation enabled.",
-  "description": "Disables Core Isolation Memory Integrity to improve system performance",
+  "warning": "Lowers Windows security. Do not use it if you play on FACEIT, GamersClub or Valorant (Vanguard), which may require HVCI.",
+  "modal": "Memory Integrity stops malicious drivers from running with full access to the system. Turning it off may add a few frames in CPU-limited games, but **leaves the PC less protected**.\n\n**Do not use it** if you play **CS2 on FACEIT / GamersClub** or **Valorant (Vanguard)**: these platforms may require HVCI.",
+  "description": "Turns off Memory Integrity (HVCI). May add a few frames in CPU-limited games, at the cost of less protection against malicious drivers.",
   "deepDescription": "Creates the registry path for Hypervisor-Enforced Code Integrity under DeviceGuard if missing, and disables HVCI by setting Enabled to 0 in the system-wide registry."
 }

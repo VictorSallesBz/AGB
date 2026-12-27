@@ -1,86 +1,79 @@
-$OneDrivePath = $($env:OneDrive)
-        Write-Host "Removing OneDrive"
-        $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe"
-        if (Test-Path $regPath) {
-            $OneDriveUninstallString = Get-ItemPropertyValue "$regPath" -Name "UninstallString"
-            $trimmed = $OneDriveUninstallString.Trim()
-            if ($trimmed -match '^"([^"]+)"\s*(.*)$') {
-                $OneDriveExe = $matches[1]
-                $OneDriveArgs = $matches[2]
-            } elseif ($trimmed -match '^(.+?\.exe)\s*(.*)$') {
-                $OneDriveExe = $matches[1]
-                $OneDriveArgs = $matches[2]
-            } else {
-                $OneDriveExe, $OneDriveArgs = $trimmed.Split(" ", 2)
-            }
-            Start-Process -FilePath $OneDriveExe -ArgumentList "$OneDriveArgs /silent" -NoNewWindow -Wait
-        } else {
-            Write-Host "Onedrive dosn't seem to be installed anymore" -ForegroundColor Red
-            return
-        }
-        # Check if OneDrive got Uninstalled
-        if (-not (Test-Path $regPath)) {
-        Write-Host "Copy downloaded Files from the OneDrive Folder to Root UserProfile"
-        Start-Process -FilePath powershell -ArgumentList "robocopy '$($OneDrivePath)' '$($env:USERPROFILE.TrimEnd())\' /mov /e /xj" -NoNewWindow -Wait
-  
-        Write-Host "Removing OneDrive leftovers"
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:localappdata\Microsoft\OneDrive"
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:localappdata\OneDrive"
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:programdata\Microsoft OneDrive"
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:systemdrive\OneDriveTemp"
-        reg delete "HKEY_CURRENT_USER\Software\Microsoft\OneDrive" -f
-        # check if directory is empty before removing:
-        If ((Get-ChildItem "$OneDrivePath" -Recurse | Measure-Object).Count -eq 0) {
-            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$OneDrivePath"
-        }
-  
-        Write-Host "Remove Onedrive from explorer sidebar"
-        Set-ItemProperty -Path "HKCR:\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}" -Name "System.IsPinnedToNameSpaceTree" -Value 0
-        Set-ItemProperty -Path "HKCR:\Wow6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}" -Name "System.IsPinnedToNameSpaceTree" -Value 0
-  
-        Write-Host "Removing run hook for new users"
-        reg load "hku\Default" "C:\Users\Default\NTUSER.DAT"
-        reg delete "HKEY_USERS\Default\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /v "OneDriveSetup" /f
-        reg unload "hku\Default"
-  
-        Write-Host "Removing startmenu entry"
-        Remove-Item -Force -ErrorAction SilentlyContinue "$env:userprofile\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\OneDrive.lnk"
-  
-        Write-Host "Removing scheduled task"
-        Get-ScheduledTask -TaskPath '\' -TaskName 'OneDrive*' -ea SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
-  
-        # Add Shell folders restoring default locations
-        Write-Host "Shell Fixing"
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "AppData" -Value "$env:userprofile\AppData\Roaming" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Cache" -Value "$env:userprofile\AppData\Local\Microsoft\Windows\INetCache" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Cookies" -Value "$env:userprofile\AppData\Local\Microsoft\Windows\INetCookies" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Favorites" -Value "$env:userprofile\Favorites" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "History" -Value "$env:userprofile\AppData\Local\Microsoft\Windows\History" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Local AppData" -Value "$env:userprofile\AppData\Local" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "My Music" -Value "$env:userprofile\Music" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "My Video" -Value "$env:userprofile\Videos" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "NetHood" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\Network Shortcuts" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "PrintHood" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\Printer Shortcuts" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Programs" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\Start Menu\Programs" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Recent" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\Recent" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "SendTo" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\SendTo" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Start Menu" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\Start Menu" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Startup" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Templates" -Value "$env:userprofile\AppData\Roaming\Microsoft\Windows\Templates" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "{374DE290-123F-4565-9164-39C4925E467B}" -Value "$env:userprofile\Downloads" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Desktop" -Value "$env:userprofile\Desktop" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "My Pictures" -Value "$env:userprofile\Pictures" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "Personal" -Value "$env:userprofile\Documents" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "{F42EE2D3-909F-4907-8871-4C22FC0BF756}" -Value "$env:userprofile\Documents" -Type ExpandString
-        Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders" -Name "{0DDD015D-B06C-45D5-8C4C-F59713854639}" -Value "$env:userprofile\Pictures" -Type ExpandString
-        Write-Host "Restarting explorer"
-        taskkill.exe /F /IM "explorer.exe"
-        Start-Process "explorer.exe"
-  
-        Write-Host "Waiting for explorer to complete loading"
-        Write-Host "Please Note - The OneDrive folder at $OneDrivePath may still have items in it. You must manually delete it, but all the files should already be copied to the base user folder."
-        Write-Host "If there are Files missing afterwards, please Login to Onedrive.com and Download them manually" -ForegroundColor Yellow
-        Start-Sleep 5
-        } else {
-        Write-Host "Something went Wrong during the Unistallation of OneDrive" -ForegroundColor Red
-        }
+# The files are moved out first. Nothing is uninstalled or changed unless that worked.
+$oneDrive = $env:OneDrive
+if (-not $oneDrive) {
+    $oneDrive = (Get-ItemProperty -Path "HKCU:\Environment" -Name "OneDrive" -ErrorAction SilentlyContinue).OneDrive
+}
+
+# 1. Find the uninstaller (installed for this user or for the whole computer)
+$command = $null
+foreach ($root in "HKCU:\Software", "HKLM:\SOFTWARE", "HKLM:\SOFTWARE\WOW6432Node") {
+    $key = "$root\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe"
+    $command = (Get-ItemProperty -Path $key -Name "UninstallString" -ErrorAction SilentlyContinue).UninstallString
+    if ($command) { break }
+}
+if (-not $command) { throw "OneDrive is not installed on this computer" }
+if ($command -notmatch '^\s*(?:"([^"]+)"|(.+?\.exe))\s*(.*)$') { throw "The OneDrive uninstaller could not be read: $command" }
+$setup = if ($matches[1]) { $matches[1] } else { $matches[2] }
+$setupArgs = $matches[3]
+
+Get-Process -Name "OneDrive" -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 2
+
+# 2. Move the files to the user's folder
+if ($oneDrive -and (Test-Path -LiteralPath $oneDrive)) {
+    # Files that exist only in the cloud cannot be moved, they would have to be downloaded first
+    $cloudOnly = @(Get-ChildItem -LiteralPath $oneDrive -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Where-Object { ([int]$_.Attributes -band 0x400000) -or ([int]$_.Attributes -band 0x1000) })
+    if ($cloudOnly.Count -gt 0) {
+        throw "$($cloudOnly.Count) file(s) exist only in the OneDrive cloud. Right-click the OneDrive folder, choose 'Always keep on this device', wait for the download and try again."
+    }
+    $target = $env:USERPROFILE.TrimEnd("\", " ")
+    # /xo keeps the newer file when the same name exists in both places
+    & robocopy.exe $oneDrive $target /e /mov /xj /xo /r:1 /w:1 /np /nfl /ndl | Out-Null
+    if ($LASTEXITCODE -ge 8) {
+        throw "Some files could not be moved out of $oneDrive (robocopy code $LASTEXITCODE). OneDrive was not removed."
+    }
+}
+
+# 3. Point Desktop, Documents and Pictures back to the local folders
+$shell = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
+$folders = @{
+    "Desktop"                                = "Desktop"
+    "Personal"                               = "Documents"
+    "{F42EE2D3-909F-4907-8871-4C22FC0BF756}" = "Documents"
+    "My Pictures"                            = "Pictures"
+    "{0DDD015D-B06C-45D5-8C4C-F59713854639}" = "Pictures"
+    "My Music"                               = "Music"
+    "My Video"                               = "Videos"
+    "{374DE290-123F-4565-9164-39C4925E467B}" = "Downloads"
+}
+$registry = Get-Item -Path $shell
+foreach ($name in $folders.Keys) {
+    # Only folders that really were inside OneDrive: someone may keep Documents on another drive
+    $current = [string]$registry.GetValue($name)
+    if ($oneDrive -and $current -like "$($oneDrive.TrimEnd('\'))\*") {
+        $local = Join-Path $env:USERPROFILE $folders[$name]
+        if (-not (Test-Path -LiteralPath $local)) { New-Item -ItemType Directory -Path $local -Force | Out-Null }
+        # Written directly so that undoing never points these folders back to an empty OneDrive
+        [Microsoft.Win32.Registry]::SetValue($registry.Name, $name, "%USERPROFILE%\$($folders[$name])", "ExpandString")
+    }
+}
+
+# 4. Uninstall
+$process = Start-Process -FilePath $setup -ArgumentList ("$setupArgs /silent".Trim()) -PassThru -Wait
+if ($process.ExitCode -ne 0) { Write-Error "The OneDrive uninstaller returned code $($process.ExitCode)" }
+
+# 5. Leftovers
+foreach ($path in "$env:LOCALAPPDATA\Microsoft\OneDrive", "$env:LOCALAPPDATA\OneDrive", "$env:ProgramData\Microsoft OneDrive", "$env:SystemDrive\OneDriveTemp") {
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue }
+}
+if ($oneDrive -and (Test-Path -LiteralPath $oneDrive)) {
+    $left = @(Get-ChildItem -LiteralPath $oneDrive -Recurse -File -Force -ErrorAction SilentlyContinue)
+    if ($left.Count -eq 0) { Remove-Item -LiteralPath $oneDrive -Recurse -Force -ErrorAction SilentlyContinue }
+}
+foreach ($clsid in "Registry::HKEY_CLASSES_ROOT\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}", "Registry::HKEY_CLASSES_ROOT\Wow6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}") {
+    if (Test-Path $clsid) { Set-ItemProperty -Path $clsid -Name "System.IsPinnedToNameSpaceTree" -Value 0 -Type DWord -ErrorAction SilentlyContinue }
+}
+Remove-Item -Force -ErrorAction SilentlyContinue "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OneDrive.lnk"
+Get-ScheduledTask -TaskPath "\" -TaskName "OneDrive*" -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false
+Restart-Explorer

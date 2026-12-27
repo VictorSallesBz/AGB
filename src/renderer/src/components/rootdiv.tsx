@@ -1,71 +1,18 @@
-import { useEffect, useState } from "react"
+import { cn } from "@/lib/utils"
 
 interface RootDivProps {
   children: React.ReactNode
-  [key: string]: any
+  className?: string
 }
 
-type AnimationMode = "up" | "left" | "off"
-
-const getStoredAnimation = (): AnimationMode => {
-  return "up"
-}
-
-const getInitialStyle = (mode: AnimationMode) => ({
-  opacity: mode === "off" ? 1 : 0,
-  transform:
-    mode === "left"
-      ? "translateX(90px)"
-      : mode === "off"
-      ? "none"
-      : "translateY(90px)",
-  transition:
-    mode === "off"
-      ? "none"
-      : "opacity 0.6s cubic-bezier(0.075,0.82,0.165,1), transform 0.6s cubic-bezier(0.075,0.82,0.165,1)",
-})
-
-function RootDiv({ children, ...props }: RootDivProps): React.ReactElement {
-  const [style, setStyle] = useState(() => getInitialStyle(getStoredAnimation()))
-
-  useEffect(() => {
-    const animationMode = getStoredAnimation()
-
-    if (animationMode === "off") {
-      setStyle((prev) => ({
-        ...prev,
-        opacity: 1,
-        transform: "none",
-        transition: "none",
-      }))
-      return
-    }
-
-    const timeout = setTimeout(() => {
-      setStyle((prev) => ({
-        ...prev,
-        opacity: 1,
-        transform:
-          animationMode === "left" ? "translateX(0)" : "translateY(0)",
-      }))
-    }, 10)
-
-    return () => {
-      setStyle((prev) => ({
-        ...prev,
-        opacity: 0,
-        transform:
-          animationMode === "left" ? "translateX(90px)" : "translateY(90px)",
-      }))
-      clearTimeout(timeout)
-    }
-  }, [])
-
+/** Scrollable area of a page, with the entrance animation shared by all of them. */
+function RootDiv({ children, className }: RootDivProps): React.ReactElement {
   return (
     <div
-      style={style}
-      className={`h-full overflow-y-auto pr-2 pb-10 custom-scrollbar ${props.className || ""}`}
-      {...props}
+      className={cn(
+        "h-full overflow-x-hidden overflow-y-auto pr-2 pb-10 animate-in fade-in slide-in-from-bottom-8 duration-300 ease-out",
+        className,
+      )}
     >
       {children}
     </div>

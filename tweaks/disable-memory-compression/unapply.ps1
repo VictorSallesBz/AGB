@@ -1,3 +1,2 @@
-Enable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue
+Enable-MMAgent -MemoryCompression -ErrorAction Stop
 Remove-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "DisableMemoryCompression" -ErrorAction SilentlyContinue
-Write-Host "Memory Compression enabled."

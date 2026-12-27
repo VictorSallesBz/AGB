@@ -3,7 +3,10 @@
   "name": "disable-mouse-acceleration",
   "risk": "safe",
   "modal": "This overrides the default mouse acceleration settings in Windows.",
-  "description": "Disables mouse acceleration for a more consistent and precise mouse movement experience. Great for gaming",
+  "description": "Removes pointer acceleration for consistent, pixel-perfect 1:1 aiming in games.",
   "deepDescription": "Disables Windows mouse acceleration by setting MouseSpeed, MouseThreshold1, and MouseThreshold2 to 0, enabling consistent and linear cursor movement for improved precision.",
-  "category": ["Performance", "Gaming"]
+  "category": [
+    "Performance",
+    "Gaming"
+  ]
 }

@@ -48,7 +48,9 @@ export function FeedbackContent() {
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
-      toast.success(isPt ? "Relatório copiado para a área de transferência!" : "Report copied to clipboard!")
+      toast.success(
+        isPt ? "Relatório copiado para a área de transferência!" : "Report copied to clipboard!",
+      )
       setTimeout(() => setCopied(false), 2500)
     } catch {
       toast.error(isPt ? "Falha ao copiar relatório." : "Failed to copy report.")
@@ -215,7 +217,11 @@ export function FeedbackContent() {
               size="sm"
               onClick={handleOpenLogs}
               className="flex items-center gap-1.5 text-xs"
-              title={isPt ? "Abrir pasta com o arquivo main.log para anexar" : "Open folder with main.log"}
+              title={
+                isPt
+                  ? "Abrir pasta com o arquivo main.log para anexar"
+                  : "Open folder with main.log"
+              }
             >
               <FolderOpen className="w-3.5 h-3.5" />
               <span>{isPt ? "Abrir Pasta de Logs" : "Open Logs"}</span>
@@ -227,7 +233,11 @@ export function FeedbackContent() {
             onClick={handleCopySummary}
             className="flex items-center gap-1.5 text-xs"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? (
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" />
+            )}
             <span>{isPt ? "Copiar Resumo" : "Copy Summary"}</span>
           </Button>
         </div>

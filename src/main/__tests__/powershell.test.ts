@@ -1,50 +1,41 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import fs from "fs"
+import os from "os"
+import { describe, expect, it, vi } from "vitest"
 
-vi.mock("electron-log", () => ({
-  default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
-  log: vi.fn(), error: vi.fn(), warn: vi.fn(),
-}))
+vi.mock("electron-log", () => ({ default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }))
+vi.mock("electron", () => ({ app: { getPath: () => `${os.tmpdir()}\\agb test` } }))
 
-vi.mock("electron", () => ({
-  app: { getPath: vi.fn() },
-  ipcMain: { handle: vi.fn(), removeHandler: vi.fn() },
-}))
+const { executePowerShell, psQuote, sanitizeScriptName } = await import("@main/powershell")
 
-vi.mock("@main/index", () => ({
-  mainWindow: {},
-}))
-
-const { checkChocolatey } = await import("@main/powershell")
-
-beforeEach(() => {
-  vi.restoreAllMocks()
+describe("sanitizeScriptName", () => {
+  it("removes what cannot be in a file name", () => {
+    expect(sanitizeScriptName("Uninstall-Foo: Bar/Baz*?")).toBe("Uninstall-Foo_Bar_Baz_")
+    expect(sanitizeScriptName("..\\..\\evil")).toBe("evil")
+    expect(sanitizeScriptName("微信")).toBe("script")
+    expect(sanitizeScriptName("x".repeat(200))).toHaveLength(60)
+  })
 })
 
-describe("checkChocolatey", () => {
-  it("returns installed=true when choco.exe exists", async () => {
-    vi.spyOn(fs, "existsSync").mockReturnValue(true)
-
-    const result = await checkChocolatey()
-
-    expect(result).toEqual({ success: true, installed: true })
-  })
-
-  it("returns installed=false when choco.exe does not exist", async () => {
-    vi.spyOn(fs, "existsSync").mockReturnValue(false)
-
-    const result = await checkChocolatey()
-
-    expect(result).toEqual({ success: true, installed: false })
-  })
-
-  it("handles errors gracefully", async () => {
-    vi.spyOn(fs, "existsSync").mockImplementation(() => {
-      throw new Error("access denied")
+describe("executePowerShell", () => {
+  it("passes any text through psQuote unchanged", async () => {
+    const text = `O'Brien “x” ’quoted’ $env:PATH $(Get-Date) \`n çãé`
+    const result = await executePowerShell({
+      script: `Write-Output ${psQuote(text)}`,
+      strict: true,
     })
+    expect(result).toEqual({ success: true, output: `${text}\r\n` })
+  })
 
-    const result = await checkChocolatey()
+  it("reports cmdlet errors only in strict mode", async () => {
+    const script = "Get-Item 'C:\\does-not-exist-agb'; Write-Output 'after'"
+    expect((await executePowerShell({ script })).success).toBe(true)
+    const strict = await executePowerShell({ script, strict: true })
+    expect(strict.success).toBe(false)
+    expect(strict.error).toContain("does-not-exist-agb")
+    expect(strict.output).toContain("after")
+  })
 
-    expect(result).toEqual({ success: false, installed: false })
+  it("ignores errors the script itself silenced", async () => {
+    const script = "Get-Item 'C:\\does-not-exist-agb' -ErrorAction SilentlyContinue; 'ok'"
+    expect((await executePowerShell({ script, strict: true })).success).toBe(true)
   })
 })

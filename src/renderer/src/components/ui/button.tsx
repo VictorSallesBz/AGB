@@ -15,7 +15,6 @@ interface ButtonProps {
   size?: ButtonSize
   className?: string
   disabled?: boolean
-  as?: React.ElementType
   [key: string]: any
 }
 
@@ -25,19 +24,17 @@ const Button: React.FC<ButtonProps> = ({
   size = "sm",
   className = "",
   disabled = false,
-  as = "button",
   ...props
 }) => {
   const base =
-    "flex items-center rounded-lg font-medium transition-all duration-200 select-none focus:outline-hidden active:scale-90"
+    "flex items-center rounded-lg font-medium transition-all duration-200 select-none active:scale-95"
 
   const variants: Record<ButtonVariant, string> = {
     primary:
       "bg-agb-primary text-white hover:brightness-110 border-agb-secondary hover:bg-agb-secondary hover:border-agb-primary",
-    outline:
-      "border border-agb-primary text-agb-primary hover:bg-agb-primary hover:text-white",
+    outline: "border border-agb-primary text-agb-primary hover:bg-agb-primary hover:text-white",
     secondary:
-      "bg-agb-card border border-agb-secondary text-agb-text hover:bg-agb-secondary hover:border-agb-card",
+      "bg-agb-card border border-agb-secondary text-agb-text hover:bg-agb-accent hover:border-agb-primary",
     danger:
       "bg-red-600 text-white border border-red-700 hover:bg-red-700 hover:border-red-800 focus:ring-red-500",
     "": "",
@@ -47,6 +44,7 @@ const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
+      type="button"
       className={clsx(
         base,
         sizes[size as ButtonSize],

@@ -29,6 +29,11 @@ foreach ($reg in $registrySettings) {
 }
 
 # Disable Defender Auto Sample Submission
+$samples = (Get-MpPreference -ErrorAction SilentlyContinue).SubmitSamplesConsent
+if ($null -ne $samples -and $samples -ne 2) {
+    if (-not (Test-Path "HKLM:\SOFTWARE\AGB")) { New-Item -Path "HKLM:\SOFTWARE\AGB" -Force | Out-Null }
+    Set-ItemProperty -Path "HKLM:\SOFTWARE\AGB" -Name "PreviousSamplesConsent" -Value ([int]$samples) -Type DWord
+}
 Set-MpPreference -SubmitSamplesConsent 2 -ErrorAction SilentlyContinue
 
 # Disable Connected User Experiences and Telemetry service

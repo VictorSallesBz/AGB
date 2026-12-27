@@ -95,7 +95,7 @@ export async function detectGPU(): Promise<GPUInfo> {
 
     if (dedicatedGPU) {
       result.model = dedicatedGPU.model || "Unknown GPU"
-      result.vram = dedicatedGPU.vram ? `${Math.round(dedicatedGPU.vram / 1024)} GB` : "Unknown"
+      result.vram = dedicatedGPU.vram ? `${Math.round(dedicatedGPU.vram / 1024)} GB` : "N/A"
       result.hasGPU = true
       result.isNvidia = NVIDIA.test(dedicatedGPU.model)
       result.isAmd = !result.isNvidia && AMD.test(dedicatedGPU.model)

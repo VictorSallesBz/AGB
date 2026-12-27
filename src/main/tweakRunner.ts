@@ -246,7 +246,9 @@ if ($global:AGBRestartExplorer) {
     # Windows normally brings the shell back by itself; starting it twice opens a folder window.
     if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
 }
-Write-Output ('${START}' + (ConvertTo-Json -InputObject $agbRuns -Compress -Depth 8) + '${END}')
+# Escaped to plain ASCII, so that no console encoding can damage the values to give back later.
+$agbJson = [regex]::Replace((ConvertTo-Json -InputObject $agbRuns -Compress -Depth 8), '[^ -~]', { '\\u{0:x4}' -f [int][char]$args[0].Value })
+Write-Output ('${START}' + $agbJson + '${END}')
 `
 }
 

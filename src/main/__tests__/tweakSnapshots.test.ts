@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  changedNothing,
   planBatchRestore,
   planRestore,
   recordApply,
@@ -37,6 +38,13 @@ describe("tweak snapshots", () => {
 
   it("does not mistake an already tweaked state for the original", () => {
     expect(recordApply({}, "a", [captured("V", dword("0"), dword("0"))], true)).toEqual({})
+  })
+
+  it("recognises a tweak that was already in place", () => {
+    const same = captured("V", dword("0"), dword("0"))
+    expect(changedNothing([same])).toBe(true)
+    expect(changedNothing([same, captured("W", missing, dword("0"))])).toBe(false)
+    expect(changedNothing([])).toBe(false)
   })
 
   it("keeps a shared value until the last tweak using it is undone", () => {

@@ -9,7 +9,7 @@ foreach ($adapter in $displayAdapters) {
         
         # Check if it's an AMD/ATI display adapter or contains ULPS keys
         $props = Get-ItemProperty -Path $adapterPath -ErrorAction SilentlyContinue
-        if ($props.DriverDesc -match "AMD|Radeon|ATI" -or $props.EnableUlps -ne $null) {
+        if ($props.DriverDesc -match "\b(AMD|Radeon|ATI)\b" -or $props.EnableUlps -ne $null) {
             Write-Host "Disabling ULPS and configuring Shader Cache on $($props.DriverDesc)..." -ForegroundColor Yellow
             Set-ItemProperty -Path $adapterPath -Name "EnableUlps" -Value 0 -Type DWord -Force
             Set-ItemProperty -Path $adapterPath -Name "EnableUlps_NA" -Value 0 -Type DWord -Force

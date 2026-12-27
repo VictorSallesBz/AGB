@@ -43,6 +43,10 @@ export function sameValue(a: RegistryValue, b: RegistryValue): boolean {
   return a.kind === b.kind && JSON.stringify(a.data) === JSON.stringify(b.data)
 }
 
+/** True when every value the script wrote was already there. */
+export const changedNothing = (captured: CapturedValue[]): boolean =>
+  captured.length > 0 && captured.every(({ before, after }) => sameValue(before, after))
+
 /**
  * `alreadyActive`: the tweak was in effect before this run, so what was captured is the tweaked
  * state and not something to go back to. Undoing then falls back to the script's defaults.

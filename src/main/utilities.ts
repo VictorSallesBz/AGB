@@ -218,7 +218,7 @@ const writeGame = ({
 async function optimizeGame(): Promise<UtilityResult> {
   const options: Electron.OpenDialogOptions = {
     properties: ["openFile"],
-    filters: [{ name: "Executable", extensions: ["exe"] }],
+    filters: [{ name: "*.exe", extensions: ["exe"] }],
   }
   const picked = mainWindow
     ? await dialog.showOpenDialog(mainWindow, options)

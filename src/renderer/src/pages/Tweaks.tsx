@@ -343,10 +343,11 @@ function Tweaks() {
         setNeedsRestart(true)
       }
       toast.update(loadingToastId, {
-        render: `${tweakTitle} ${language === "pt" ? "reaplicado com sucesso" : "reapplied"}`,
-        type: "success",
+        render: `${tweakTitle} ${language === "pt" ? "reaplicado com sucesso" : "reapplied"}${result.warning ? `. ${translateTweakMessage(result.warning, language)}` : ""}`,
+        type: result.warning ? "warning" : "success",
         isLoading: false,
-        autoClose: 3000,
+        closeButton: true,
+        autoClose: result.warning ? false : 3000,
       })
     } catch (error: any) {
       console.error(`Error reapplying tweak ${tweakTitle}:`, error)

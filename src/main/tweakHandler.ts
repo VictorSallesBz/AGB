@@ -5,7 +5,7 @@ import { detectGPU } from "@main/gpu"
 import { detectSystemTweaks } from "@main/detectTweaks"
 import { applyNvidiaProfile, restoreNvidiaProfile } from "@main/nvidia"
 import { readRecords, readStates, updateRecords, updateStates } from "@main/tweakRecords"
-import { planBatchRestore, recordApply, recordUnapply } from "@main/tweakSnapshots"
+import { changedNothing, planBatchRestore, recordApply, recordUnapply } from "@main/tweakSnapshots"
 import { runTweakScripts, type TweakMode, type TweakScript } from "@main/tweakRunner"
 import {
   CANCELLED_MARKER,
@@ -115,6 +115,8 @@ async function changeTweaks(
   const { snapshots } = await readRecords()
   const before = await readStates()
   const scripts: TweakScript[] = []
+  /** Already set like this by the user (a 24-hour clock, for example): not AGB's to undo. */
+  const untouched = new Set<string>()
 
   for (const requested of new Set(names)) {
     const tweak = tweaks.find((t) => t.name === requested || t.dirName === requested)
@@ -167,6 +169,9 @@ async function changeTweaks(
       }
     }
     if (mode === "apply") {
+      for (const { name } of scripts) {
+        if (before[name] && changedNothing(runs[name].captured)) untouched.add(name)
+      }
       // Also remembered for failed tweaks: some of their values may already have been written.
       await updateRecords((records) => ({
         ...records,
@@ -179,11 +184,12 @@ async function changeTweaks(
   }
 
   const changed = Object.keys(outcomes).filter((name) => outcomes[name].success)
+  const ours = changed.filter((name) => !untouched.has(name))
   if (changed.length > 0) {
     await updateRecords((records) => ({
       applied:
         mode === "apply"
-          ? [...new Set([...records.applied, ...changed])]
+          ? [...new Set([...records.applied, ...ours])]
           : records.applied.filter((name) => !changed.includes(name)),
       snapshots:
         mode === "apply" ? records.snapshots : changed.reduce(recordUnapply, records.snapshots),

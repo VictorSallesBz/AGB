@@ -74,7 +74,7 @@ async function sendDiskInfo(): Promise<void> {
 
     mainWindow?.webContents.send("system-info-extra", {
       disk_model: primary?.name || primary?.device || "Storage",
-      disk_size: system?.size ? `${gb(system.size)} GB` : "Unknown",
+      disk_size: system?.size ? `${gb(system.size)} GB` : "N/A",
       disks: fsSize.map((disk) => ({
         mount: disk.mount || disk.fs,
         size_gb: gb(disk.size),
@@ -106,13 +106,13 @@ async function getSystemInfo(): Promise<SystemInfo> {
     cpu_cores: cpu.physicalCores || cpu.cores,
     cpu_threads: cpu.cores || os.cpus().length,
     memory_total: os.totalmem(),
-    memory_type: sticks[0]?.type || "Unknown",
+    memory_type: sticks[0]?.type || "",
     memory_clock: sticks[0]?.clockSpeed || undefined,
     memory_slots_used: sticks.length,
     // Windows only tells which sticks are installed, not in how many channels they run.
     memory_sticks_detail: describeSticks(sticks.map((stick) => stick.size)),
     os: osInfo.distro || "Windows",
-    os_version: names.version || "Unknown",
+    os_version: names.version || "",
     gpu_model: gpu.model,
     vram: gpu.vram,
     hasGPU: gpu.hasGPU,
@@ -138,16 +138,23 @@ async function restartSystem(): Promise<{ success: boolean; error?: string }> {
 
 let adminStatus: Promise<boolean> | null = null
 
-/** A process never gains or loses elevation while it runs, so this is asked only once. */
+/**
+ * A process never gains or loses elevation while it runs, so this is asked only once.
+ * fltmc only runs for administrators. Starting PowerShell for this can take longer than any
+ * reasonable limit on a busy computer, and the answer would wrongly be "no".
+ */
 export function getAdminStatus(): Promise<boolean> {
-  adminStatus ??= runInline(
-    "([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)",
-    15000,
+  adminStatus ??= execFilePromise(
+    path.join(process.env.SystemRoot || "C:\\Windows", "System32", "fltmc.exe"),
+    [],
+    { windowsHide: true },
   ).then(
-    (output) => output.toLowerCase() === "true",
+    () => true,
     (error) => {
-      console.error("Could not check administrator rights:", error)
-      adminStatus = null
+      if (typeof error.code !== "number") {
+        console.error("Could not check administrator rights:", error)
+        adminStatus = null
+      }
       return false
     },
   )

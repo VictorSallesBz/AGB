@@ -1,7 +1,7 @@
 import { executePowerShell } from "./powershell"
 import log from "electron-log"
 
-const DETECTION_SCRIPT = `
+export const DETECTION_SCRIPT = `
 $results = @{}
 
 function Get-RegVal($path, $name) {

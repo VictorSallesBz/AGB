@@ -582,8 +582,20 @@ function Home(): React.ReactElement {
                     },
                   ]
                 : [
-                    { label: t("model"), value: systemInfo?.integrated_gpu || t("loading") },
-                    { label: t("type"), value: language === "pt" ? "Integrada" : "Integrated" },
+                    ...(systemInfo?.hasIntegratedGPU
+                      ? [
+                          { label: t("model"), value: systemInfo.integrated_gpu },
+                          {
+                            label: t("type"),
+                            value: language === "pt" ? "Integrada" : "Integrated",
+                          },
+                        ]
+                      : [
+                          {
+                            label: t("model"),
+                            value: language === "pt" ? "Não detectada" : "Not detected",
+                          },
+                        ]),
                     {
                       label: t("usage"),
                       value:

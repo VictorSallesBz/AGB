@@ -15,7 +15,8 @@ vi.mock("electron", () => ({
 const { sweep } = await import("@main/cleanups")
 const { mergeGpuPreference, mergeLayers, UTILITY_SCRIPTS } = await import("@main/utilities")
 const { buildRestoreScript, parseSession } = await import("@main/gameMode")
-const { buildToggleScript } = await import("@main/startupApps")
+const { buildToggleScript, STARTUP_SCRIPT } = await import("@main/startupApps")
+const { DETECTION_SCRIPT } = await import("@main/detectTweaks")
 const { isAllowedExternalUrl, isSamePage } = await import("@main/externalLinks")
 
 /** Parses without running: these scripts change the machine. */
@@ -26,8 +27,16 @@ function syntaxErrors(scripts: Record<string, string>): string[] {
 $scripts = Get-Content -LiteralPath '${file.replace(/'/g, "''")}' -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($p in $scripts.PSObject.Properties) {
   $errors = $null
-  [void][System.Management.Automation.Language.Parser]::ParseInput($p.Value, [ref]$null, [ref]$errors)
+  $ast = [System.Management.Automation.Language.Parser]::ParseInput($p.Value, [ref]$null, [ref]$errors)
   foreach ($e in $errors) { "$($p.Name): $($e.Message)" }
+  # A wrong pattern only fails when it is used, where a catch may hide it.
+  $isMatch = { $args[0] -is [System.Management.Automation.Language.BinaryExpressionAst] -and "$($args[0].Operator)" -match 'match|replace|split' }
+  foreach ($m in $ast.FindAll($isMatch, $true)) {
+    $right = $m.Right
+    if ($right -is [System.Management.Automation.Language.ArrayLiteralAst]) { $right = $right.Elements[0] }
+    if ($right -isnot [System.Management.Automation.Language.StringConstantExpressionAst]) { continue }
+    try { [void][regex]$right.Value } catch { "$($p.Name): $($_.Exception.Message)" }
+  }
 }`
   const output = execFileSync("powershell.exe", ["-NoProfile", "-Command", command], {
     encoding: "utf8",
@@ -175,11 +184,21 @@ describe("external links", () => {
 describe("embedded scripts", () => {
   it("have valid PowerShell 5.1 syntax", () => {
     const item: any = { name: "A'b", serviceName: "S", taskPath: "\\x\\", fileName: "a.lnk" }
+    const tweakFiles = Object.fromEntries(
+      fs
+        .readdirSync("tweaks", { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".ps1"))
+        .map((file) => [file, fs.readFileSync(path.join("tweaks", file), "utf8")]),
+    )
+    expect(Object.keys(tweakFiles).length).toBeGreaterThan(100)
     const toggle = (sourceType: string, location: string): string =>
       buildToggleScript({ ...item, sourceType, location }, false)!
     expect(
       syntaxErrors({
         ...UTILITY_SCRIPTS,
+        ...tweakFiles,
+        detection: DETECTION_SCRIPT,
+        startup: STARTUP_SCRIPT,
         toggleRun: toggle("registry", "HKCU"),
         toggleFolder: toggle("folder", "FolderUser"),
         toggleService: toggle("service", "Service"),

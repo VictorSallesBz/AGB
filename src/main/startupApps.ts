@@ -46,9 +46,7 @@ function extractExePath(cmd: string): string | null {
   return null
 }
 
-async function getStartupApps(): Promise<StartupAppItem[]> {
-  try {
-    const script = `
+export const STARTUP_SCRIPT = `
 $results = @()
 
 function Test-StartupEnabled($approvedPath, $name) {
@@ -160,7 +158,7 @@ Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object {
 # 6. Third-Party Scheduled Tasks (Boot / Logon triggers)
 try {
     Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
-        $_.TaskPath -notmatch '^\\Microsoft\\' -and $_.Triggers
+        $_.TaskPath -notlike '\\Microsoft\\*' -and $_.Triggers
     } | ForEach-Object {
         $hasBootOrLogon = $false
         foreach ($trig in $_.Triggers) {
@@ -177,7 +175,8 @@ try {
                 name = $_.TaskName
                 command = $execCmd
                 location = "Task"
-                enabled = ($_.State -ne 'Disabled')
+                # A running task reports "Running" even after it was turned off.
+                enabled = [bool]$_.Settings.Enabled
                 sourceType = "task"
                 taskPath = $_.TaskPath
             }
@@ -191,7 +190,10 @@ if ($results.Count -eq 0) {
     $results | ConvertTo-Json -Compress
 }
 `
-    const res = await executePowerShell({ script, name: "get-startup-apps" })
+
+async function getStartupApps(): Promise<StartupAppItem[]> {
+  try {
+    const res = await executePowerShell({ script: STARTUP_SCRIPT, name: "get-startup-apps" })
     if (!res.success || !res.output) return []
     const parsed = JSON.parse(res.output.trim())
     const list: StartupAppItem[] = Array.isArray(parsed) ? parsed : [parsed]

@@ -41,13 +41,16 @@ describe.runIf(process.platform === "win32")("runner in Windows PowerShell", () 
     if (!runs) throw new Error("no result")
     return runs
   }
+  // Escaped, because the console encoding can change while other tests run.
   const read = (): string =>
-    powershell([
-      "-Command",
-      `
+    decodeURIComponent(
+      powershell([
+        "-Command",
+        `
     $i = Get-Item '${key}'
-    ($i.GetValueNames() | Sort-Object | ForEach-Object { "$_=$($i.GetValueKind($_)):$(@($i.GetValue($_, $null, 'DoNotExpandEnvironmentNames')) -join ',')" }) -join ';'`,
-    ]).trim()
+    ($i.GetValueNames() | Sort-Object | ForEach-Object { "$_=$($i.GetValueKind($_)):$(@($i.GetValue($_, $null, 'DoNotExpandEnvironmentNames')) -join ',')" } | ForEach-Object { [uri]::EscapeDataString($_) }) -join ';'`,
+      ]).trim(),
+    )
 
   beforeAll(() => {
     powershell([

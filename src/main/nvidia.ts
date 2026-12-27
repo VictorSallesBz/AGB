@@ -64,8 +64,10 @@ public static class AgbNvapi {
     public static void Save() { Check(Get<D1>(0xFCBC7E14)(session), "SaveSettings"); }
 
     // Every setting stored in the global profile that is not the driver's own default.
+    // The driver lists a setting again for each time it was written; the copies are identical.
     public static List<byte[]> ReadCustomSettings() {
         var result = new List<byte[]>();
+        var seen = new HashSet<uint>();
         IntPtr buffer = Marshal.AllocHGlobal(SettingSize);
         try {
             for (uint index = 0; ; index++) {
@@ -78,7 +80,7 @@ public static class AgbNvapi {
                 var data = new byte[SettingSize];
                 Marshal.Copy(buffer, data, 0, SettingSize);
                 bool predefined = BitConverter.ToInt32(data, 4112) == 1;
-                if (!predefined) result.Add(data);
+                if (!predefined && seen.Add(Id(data))) result.Add(data);
             }
         } finally { Marshal.FreeHGlobal(buffer); }
         return result;
@@ -137,13 +139,15 @@ $backup = Get-Content -LiteralPath ${psQuote(file)} -Raw | ConvertFrom-Json
 $kept = @{}
 [AgbNvapi]::Open()
 try {
+    $current = @{}
+    foreach ($setting in [AgbNvapi]::ReadCustomSettings()) { $current[[string][AgbNvapi]::Id($setting)] = Compress-AgbBytes $setting }
     foreach ($setting in @($backup.settings)) {
         if (-not $setting) { continue }
         $kept[[string]$setting.id] = $true
-        [AgbNvapi]::Write((Expand-AgbBytes $setting.raw))
+        if ($current[[string]$setting.id] -ne $setting.raw) { [AgbNvapi]::Write((Expand-AgbBytes $setting.raw)) }
     }
     foreach ($id in $nip.ArrayOfProfile.Profile.Settings.ProfileSetting.SettingID) {
-        if (-not $kept.ContainsKey([string]$id)) { [AgbNvapi]::Delete([uint32]$id) }
+        if (-not $kept.ContainsKey([string]$id) -and $current.ContainsKey([string]$id)) { [AgbNvapi]::Delete([uint32]$id) }
     }
     ${save ? "[AgbNvapi]::Save()" : "# dry run"}
 } finally { [AgbNvapi]::Close() }
@@ -181,10 +185,36 @@ function importProfile(): Promise<void> {
   })
 }
 
+/** How many of the profile's settings the driver has now; null when it could not be read. */
+async function readMatches(): Promise<{ matching: number; wanted: number } | null> {
+  const { success, output } = await executePowerShell({
+    script: buildCompareScript(resourcePath("agbnvidia.nip")),
+    name: "nvidia-verify",
+    strict: true,
+  })
+  const found = output?.match(/(\d+)\/(\d+)/)
+  return success && found ? { matching: Number(found[1]), wanted: Number(found[2]) } : null
+}
+
+/**
+ * Part of the profile often matches beforehand, so on the first time the number has to grow.
+ * The driver may refuse some settings, which is why not all of them are required.
+ */
+export function profileWasKept(
+  before: number | null,
+  after: { matching: number; wanted: number },
+  firstTime: boolean,
+): boolean {
+  if (after.matching === 0) return false
+  if (after.matching === after.wanted || !firstTime || before === null) return true
+  return after.matching > before
+}
+
 export async function applyNvidiaProfile(): Promise<TweakOutcome> {
   try {
     // Keep the first backup: applying twice must not replace the user's own settings with ours.
-    if (!(await exists(backupPath()))) {
+    const firstTime = !(await exists(backupPath()))
+    if (firstTime) {
       await fs.mkdir(path.dirname(backupPath()), { recursive: true })
       const backup = await executePowerShell({
         script: buildBackupScript(backupPath()),
@@ -196,17 +226,21 @@ export async function applyNvidiaProfile(): Promise<TweakOutcome> {
         return { success: false, error: `Could not back up the NVIDIA settings: ${backup.error}` }
       }
     }
-    await importProfile()
-    const check = await executePowerShell({
-      script: buildCompareScript(resourcePath("agbnvidia.nip")),
-      name: "nvidia-verify",
-      strict: true,
-    })
-    const matching = parseInt(check.output?.trim().split("/")[0] ?? "", 10)
-    if (check.success && !(matching > 0)) {
-      return { success: false, error: "The NVIDIA driver did not keep the new settings" }
+    const before = await readMatches()
+    let error = await importProfile().then(
+      () => "",
+      (reason) => reason?.message || String(reason),
+    )
+    const after = await readMatches()
+    if (!error && after && !profileWasKept(before?.matching ?? null, after, firstTime)) {
+      error = "The NVIDIA driver did not keep the new settings"
     }
-    return { success: true }
+    if (!error) return { success: true }
+    // Nothing was changed: the next attempt is again the first one, and takes a new backup.
+    if (firstTime && before && after?.matching === before.matching) {
+      await fs.unlink(backupPath()).catch(() => {})
+    }
+    return { success: false, error }
   } catch (error: any) {
     return { success: false, error: error?.message || String(error) }
   }

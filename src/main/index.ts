@@ -18,6 +18,7 @@ import { setMainWindow } from "@main/windowState"
 import { getResourcePath } from "@main/utils"
 import { isAllowedExternalUrl, isSamePage } from "@main/externalLinks"
 import { startDiscordRPC } from "@main/rpc"
+import { onShowRequest, requestShow } from "@main/showRequest"
 
 console.log = log.log
 console.error = log.error
@@ -33,6 +34,7 @@ let quitting = false
 const trayEnabled = (): boolean => store.get("showTray") === true
 
 function showWindow(): void {
+  if (quitting) return
   if (!mainWindow) {
     createWindow()
     return
@@ -138,12 +140,15 @@ function setupWindowHandlers(): void {
 }
 
 async function start(): Promise<void> {
-  // Before the lock: the elevated instance needs it.
-  if (await elevateOnStart()) return
+  // Already open: that window is shown, and there is no permission to ask for.
   if (!app.requestSingleInstanceLock()) {
-    app.quit()
-    return
+    requestShow()
+    return app.quit()
   }
+  if (await elevateOnStart()) return
+  // Asking for permission releases the lock, and another instance may have started meanwhile.
+  if (!app.requestSingleInstanceLock()) return app.quit()
+
   app.on("second-instance", showWindow)
   app.on("before-quit", () => {
     quitting = true
@@ -164,6 +169,7 @@ async function start(): Promise<void> {
   setupDebloatHandlers()
   initAutoUpdater(() => mainWindow)
   createWindow()
+  onShowRequest(showWindow)
   updateTray()
   if (store.get("rpcEnabled") === true) void startDiscordRPC()
 }

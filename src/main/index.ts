@@ -14,7 +14,7 @@ import { setupTweaksHandlers } from "@main/tweakHandler"
 import { setupDNSHandlers } from "@main/dnsHandler"
 import { setupBackupHandlers } from "@main/backup"
 import { setupDebloatHandlers } from "@main/debloat"
-import { checkForUpdatesQuietly, initAutoUpdater } from "@main/updates"
+import { initAutoUpdater, startUpdateChecks } from "@main/updates"
 import { setMainWindow } from "@main/windowState"
 import { getResourcePath } from "@main/utils"
 import { isAllowedExternalUrl, isSamePage } from "@main/externalLinks"
@@ -102,7 +102,7 @@ function createWindow(): void {
     window.maximize()
     window.show()
     console.log("Window shown")
-    setTimeout(() => void checkForUpdatesQuietly(), 5000)
+    startUpdateChecks()
   })
   // Alt+F4 and the taskbar close button come here too, not only the button in the title bar.
   window.on("close", (event) => {

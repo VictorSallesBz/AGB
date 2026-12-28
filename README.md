@@ -2,16 +2,16 @@
 
 Otimizador gratuito e de código aberto para **Windows 10 e Windows 11**, feito para reduzir processos em segundo plano e deixar o sistema mais responsivo em jogos e no dia a dia. O ganho de FPS depende do seu PC e do jogo.
 
-[![Versão](https://img.shields.io/badge/Versão-1.1.0-10b981?style=for-the-badge)](https://github.com/VictorSallesBz/AGB/releases/latest)
-[![Baixar Instalador](https://img.shields.io/badge/Download-Instalador_.EXE-2563eb?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.0-setup.exe)
+[![Versão](https://img.shields.io/badge/Versão-1.1.1-10b981?style=for-the-badge)](https://github.com/VictorSallesBz/AGB/releases/latest)
+[![Baixar Instalador](https://img.shields.io/badge/Download-Instalador_.EXE-2563eb?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.1-setup.exe)
 [![Ajustes](https://img.shields.io/badge/Ajustes-59_Tweaks-6366f1?style=for-the-badge)](#manual-completo-dos-ajustes)
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=for-the-badge&logo=windows)](https://github.com/VictorSallesBz/AGB)
 [![Discord](https://img.shields.io/badge/Discord-Comunidade_AGB-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/b3HekDzKGS)
 [![Apoiar](https://img.shields.io/badge/Ko--fi-Apoiar_o_Projeto-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/victorsalles)
 
-### Baixar AGB v1.1.0 (Windows 10 e 11)
-- [**Baixar Instalador (`agb-1.1.0-setup.exe`) — Recomendado**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.0-setup.exe) — abre direto com dois cliques e cria atalho na Área de Trabalho.
-- [**Baixar Versão Portátil (`AGB-1.1.0-win.zip`)**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.1.0-win.zip) — sem instalação: basta extrair a pasta e abrir `agb.exe`.
+### Baixar AGB v1.1.1 (Windows 10 e 11)
+- [**Baixar Instalador (`agb-1.1.1-setup.exe`) — Recomendado**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.1-setup.exe) — abre direto com dois cliques e cria atalho na Área de Trabalho.
+- [**Baixar Versão Portátil (`AGB-1.1.1-win.zip`)**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.1.1-win.zip) — sem instalação: basta extrair a pasta e abrir `agb.exe`.
 - [**Página de Releases**](https://github.com/VictorSallesBz/AGB/releases/latest)
 
 ### Apoiar o desenvolvimento
@@ -59,14 +59,14 @@ O AGB é gratuito e mantido de forma independente. Se o programa ajudou a melhor
 
 ### Opção 1 — Instalador `.exe` (Recomendado)
 Você não precisa instalar Node.js nem mexer com comandos:
-1. Baixe [**agb-1.1.0-setup.exe**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.0-setup.exe).
+1. Baixe [**agb-1.1.1-setup.exe**](https://github.com/VictorSallesBz/AGB/releases/latest/download/agb-1.1.1-setup.exe).
 2. Dê dois cliques no arquivo.
    > **SmartScreen:** se o Windows mostrar a tela azul ("O Windows protegeu o computador"), clique em **"Mais informações"** e depois em **"Executar assim mesmo"**. Isso acontece porque o aplicativo ainda não usa certificado pago de assinatura digital.
 3. Avance no instalador para criar os atalhos na Área de Trabalho e no Menu Iniciar.
 4. Ao abrir o **AGB**, aceite a permissão de **Administrador** (ela é necessária para alterar chaves de registro, planos de energia e serviços do Windows).
 
 ### Opção 2 — Versão Portátil `.zip`
-1. Baixe [**AGB-1.1.0-win.zip**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.1.0-win.zip).
+1. Baixe [**AGB-1.1.1-win.zip**](https://github.com/VictorSallesBz/AGB/releases/latest/download/AGB-1.1.1-win.zip).
 2. Clique com o botão direito no arquivo e escolha **Extrair tudo...**.
 3. Abra a pasta extraída e execute **`agb.exe`** como Administrador.
 

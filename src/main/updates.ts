@@ -15,6 +15,7 @@ export function initAutoUpdater(getMainWindow: () => BrowserWindow | null): void
   autoUpdater.autoInstallOnAppQuit = false
 
   autoUpdater.on("update-available", (info: UpdateInfo) => {
+    announced = true
     const win = getMainWindow()
     win?.webContents.send("updater:available", {
       version: info.version,
@@ -71,8 +72,23 @@ export function initAutoUpdater(getMainWindow: () => BrowserWindow | null): void
   })
 }
 
-/** Silent check at startup: only an available update is announced. */
-export async function checkForUpdatesQuietly(): Promise<void> {
-  if (!app.isPackaged) return
+const CHECK_INTERVAL = 60 * 60 * 1000
+let announced = false
+let checking = false
+
+async function checkQuietly(): Promise<void> {
+  // Once per run: a player who chose "Later" is not interrupted again.
+  if (announced) return
   await autoUpdater.checkForUpdates().catch(() => null)
+}
+
+/**
+ * Silent checks at startup and every hour: the app may open before the network is up, or stay in the
+ * tray for days. Only an available update is announced.
+ */
+export function startUpdateChecks(): void {
+  if (!app.isPackaged || checking) return
+  checking = true
+  setTimeout(() => void checkQuietly(), 5000)
+  setInterval(() => void checkQuietly(), CHECK_INTERVAL)
 }
